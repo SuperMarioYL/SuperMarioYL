@@ -3,45 +3,50 @@
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-rich-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/hero-rich-light.svg">
-  <img src="./assets/hero-rich-light.svg" width="880" alt="Leo — AI systems, made to run in production.">
+  <source media="(max-width: 767px)" srcset="./assets/hero-orbit-en-mobile.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-orbit-en-dark-desktop.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/hero-orbit-en-light-desktop.svg">
+  <img src="./assets/hero-orbit-en-light-desktop.svg" width="880" alt="Leo — AI systems, made to run in production.">
 </picture>
 
-<p><sub>I build the infra that makes LLM agents reliable in production — inference serving, MCP tool layers, multi-agent orchestration, and eval/observability.</sub></p>
+<p><sub>I work across AI agents, cloud-native AI and inference acceleration: Agent Loop / RSI, disaggregated P/D deployments, and tiered KV cache reuse.</sub></p>
 
-<h2><img src="https://api.iconify.design/tabler:topology-star-3.svg?color=%230071E3&width=24" height="22" align="absmiddle" alt=""> How my agents run</h2>
+<h2><img src="https://api.iconify.design/tabler:topology-star-3.svg?color=%230071E3&width=24" height="22" align="absmiddle" alt=""> System architecture</h2>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/atlas-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/atlas-light.svg">
-  <img src="./assets/atlas-light.svg" width="880" alt="User → Orchestrator → Tools/MCP + Memory/RAG → Inference, on a Cloud Native AI substrate, instrumented by Eval & Observability">
+  <source media="(max-width: 767px)" srcset="./assets/profile-atlas-en-mobile.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/profile-atlas-en-dark-desktop.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/profile-atlas-en-light-desktop.svg">
+  <img src="./assets/profile-atlas-en-light-desktop.svg" width="880" alt="The agent layer uses model services; the inference layer connects engines to tiered storage for KV cache reuse; the cloud-native layer provides routing, P/D deployment and compute resources.">
 </picture>
 
-<p><sub>Every tool call and LLM span is traced; guardrails gate actions; eval feedback closes the loop — agents as observable, cost-bounded systems on a cloud-native substrate.</sub></p>
+<p><sub>The agent layer uses model services; the inference layer connects engines to tiered storage for KV cache reuse; the cloud-native layer provides routing, P/D deployment and compute resources.</sub></p>
 
 <h2><img src="https://api.iconify.design/tabler:layout-grid.svg?color=%230071E3&width=24" height="22" align="absmiddle" alt=""> Capabilities</h2>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/capdive-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/capdive-light.svg">
-  <img src="./assets/capdive-light.svg" width="880" alt="AI Agent: plan→act→reflect loop · Cloud Native: scheduler + pods · Inference: lower latency, higher throughput">
+  <source media="(max-width: 767px)" srcset="./assets/profile-capabilities-en-mobile.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/profile-capabilities-en-dark-desktop.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/profile-capabilities-en-light-desktop.svg">
+  <img src="./assets/profile-capabilities-en-light-desktop.svg" width="880" alt="Agent Loop and RSI, disaggregated Prefill/Decode deployment, and vLLM Connector offload with tiered KV storage.">
 </picture>
 
 <h2><img src="https://api.iconify.design/tabler:stack-2.svg?color=%230071E3&width=24" height="22" align="absmiddle" alt=""> Tech stack</h2>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/techpano-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/techpano-light.svg">
-  <img src="./assets/techpano-light.svg" width="880" alt="Tech stack grouped by pillar: AI Agent, Cloud Native AI, Inference">
+  <source media="(max-width: 767px)" srcset="./assets/profile-stack-en-mobile.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/profile-stack-en-dark-desktop.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/profile-stack-en-light-desktop.svg">
+  <img src="./assets/profile-stack-en-light-desktop.svg" width="880" alt="Tech stack">
 </picture>
 
-<h2><img src="https://api.iconify.design/tabler:route.svg?color=%230071E3&width=24" height="22" align="absmiddle" alt=""> Journey</h2>
+<h2><img src="https://api.iconify.design/tabler:route.svg?color=%230071E3&width=24" height="22" align="absmiddle" alt=""> Parallel tracks</h2>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/journey-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/journey-light.svg">
-  <img src="./assets/journey-light.svg" width="880" alt="From infrastructure to agents: Cloud Native AI → Inference Acceleration → AI Agent">
+  <source media="(max-width: 767px)" srcset="./assets/profile-journey-en-mobile.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/profile-journey-en-dark-desktop.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/profile-journey-en-light-desktop.svg">
+  <img src="./assets/profile-journey-en-light-desktop.svg" width="880" alt="Parallel tracks">
 </picture>
 
 <h2><img src="https://api.iconify.design/tabler:folder.svg?color=%230071E3&width=24" height="22" align="absmiddle" alt=""> Selected work</h2>
@@ -53,9 +58,10 @@
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/footer-banner-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/footer-banner-light.svg">
-  <img src="./assets/footer-banner-light.svg" width="880" alt="Let's build reliable AI systems together · blog.lei6393.com">
+  <source media="(max-width: 767px)" srcset="./assets/profile-footer-en-mobile.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/profile-footer-en-dark-desktop.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/profile-footer-en-light-desktop.svg">
+  <img src="./assets/profile-footer-en-light-desktop.svg" width="880" alt="Happy to talk tech and build together.">
 </picture>
 
 <p align="center">
