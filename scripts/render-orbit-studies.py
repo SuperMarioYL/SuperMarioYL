@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 from profile_content import INFERENCE_DETAIL, AGENT_DETAIL, CLOUD_DETAIL
-from profile_motion import apply_response_motion
+from profile_motion import apply_response_motion, add_wave_surfaces
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "readme-previews" / "orbits"
@@ -149,7 +149,7 @@ class SVG:
 
     def name_orbits(self,x,y):
         self.circle(x,y,46,"cloud",extra='fill-opacity=".055"')
-        for rx,ry,angle,role,period,start in [(112,102,-12,"cloud",12,220),(82,76,24,"agent",6,20),(56,54,0,"inference",4,135)]:
+        for rx,ry,angle,role,period,start in [(112,102,-12,"cloud",6,220),(82,76,24,"agent",3,20),(56,54,0,"inference",2,135)]:
             self.orbit(x,y,rx,ry,angle,role,period,start,4.2,reverse=role=="agent")
 
     def legend(self,x,y,size=13):
@@ -221,7 +221,8 @@ def identity(s):
         x,y,w,h=tiers[role]
         s.add(f'<g id="{s.id}-{role}-layer" class="capability-layer">')
         s.rect(x,y,w,h,'paper',radius=8)
-        s.rect(x,y,w,h,role,role,8,extra='fill-opacity=".065" stroke-opacity=".35"')
+        wave_role='cache' if role=='inference' else role
+        s.rect(x,y,w,h,role,role,8,extra=f'fill-opacity=".065" stroke-opacity=".35" data-wave-role="{wave_role}" data-wave-depth="8" data-wave-amplitude="3"')
         s.rect(x,y+12,3,h-24,role,extra=f'class="layer-signal" style="--delay:{(2-i)*4}s"')
         s.circle(x+20,y+24,4,role)
         s.text(x+34,y+29,c[role],16,600)
@@ -414,6 +415,7 @@ def build():
                     if study=='01-identity':
                         root=ET.fromstring(result)
                         apply_response_motion(root,'hero',theme)
+                        add_wave_surfaces(root,theme)
                         result='<?xml version="1.0" encoding="UTF-8"?>\n'+ET.tostring(root,encoding='unicode')+'\n'
                     (dest/f'{lang}-{theme}-{"mobile" if mobile else "desktop"}.svg').write_text(result)
             adaptive_mobile(study,lang)

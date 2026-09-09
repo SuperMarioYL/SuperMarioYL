@@ -7,7 +7,7 @@ import re
 import xml.etree.ElementTree as ET
 
 from profile_content import COPY, KV_TIERS, UCM_PREFIX_CACHE, TITLES, CAPABILITY_DESCRIPTION, TECH_STACK, AGENT_DETAIL, CLOUD_DETAIL, INFERENCE_DETAIL
-from profile_motion import apply_response_motion
+from profile_motion import apply_response_motion, add_wave_surfaces
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets"
@@ -117,11 +117,16 @@ class Figure:
     def finish(self, title, description):
         self.defs.append(f'<marker id="{self.id}-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L7 4L1 7" fill="none" stroke="{self.c["line"]}" stroke-width="1.3"/></marker>')
         style='''
-.flow{opacity:0;stroke-dasharray:12 88;stroke-dashoffset:100;animation:flow 12s linear infinite}
+.flow{opacity:0;stroke-dasharray:12 88;stroke-dashoffset:100;animation:flow 6s linear infinite}
 @keyframes flow{0%{opacity:0;stroke-dashoffset:100}3%{opacity:1}12%{opacity:1;stroke-dashoffset:0}16%,100%{opacity:0;stroke-dashoffset:0}}
-.parallel-flow{stroke-dasharray:12 88;stroke-dashoffset:0;animation:parallel 12s linear infinite}
-@keyframes parallel{to{stroke-dashoffset:-100}}
-svg:target .parallel-flow{display:none}@media(prefers-reduced-motion:reduce){.parallel-flow{display:none}}@media print{.parallel-flow{display:none}}
+.explore-float{animation:explore-float 3s ease-in-out infinite}
+@keyframes explore-float{50%{transform:translateY(-3px)}}
+.explore-node{transform-box:fill-box;transform-origin:center;animation:explore-node 3s ease-in-out infinite}
+@keyframes explore-node{0%,100%{transform:scale(1);opacity:.7}35%{transform:scale(1.18);opacity:1}}
+svg:target *{animation:none!important}@media print{*{animation:none!important}}
+svg:target .explore-float,svg:target .explore-node{transform:none!important}
+@media(prefers-reduced-motion:reduce){.explore-float,.explore-node{transform:none!important}}
+@media print{.explore-float,.explore-node{transform:none!important}}
 svg:target .flow{display:none}@media(prefers-reduced-motion:reduce){.flow{display:none}*{animation:none!important}}@media print{.flow{display:none}}
 '''
         return f'''<?xml version="1.0" encoding="UTF-8"?>
@@ -152,7 +157,7 @@ def atlas(s):
     ]
     for i, (role, title, label, cells) in enumerate(layers):
         x, y, w, h = (16, 16+i*354, 328, 330) if s.mobile else (16, 16+i*160, 848, 140)
-        s.rect(x,y,w,h,role+'-tint','border',12,extra='class="layer"')
+        s.rect(x,y,w,h,role+'-tint','border',12,extra=f'class="layer" data-wave-role="{role}" data-wave-crest="{60 if s.mobile else 44}" data-wave-amplitude="4"')
         s.rect(x,y+22,3,24,role,radius=1)
         s.text(x+16,y+30,title,18,600,role)
         if s.mobile:
@@ -165,12 +170,12 @@ def atlas(s):
         # Short vertical joins express layer dependency without routing through modules.
         if i < 2:
             cx = s.w/2
-            s.link(f'layer-{i}',[(cx,y+h),(cx,y+h+24 if s.mobile else y+h+20)],'','',role,phase=i*4)
+            s.link(f'layer-{i}',[(cx,y+h),(cx,y+h+24 if s.mobile else y+h+20)],'','',role)
 
 
 def agent_mechanism(s, x, y):
     cn = s.lang == 'cn'
-    s.rect(x+20,y+170,232,120,'agent-tint','border',9)
+    s.rect(x+20,y+170,232,120,'agent-tint','border',9,extra='data-wave-role="agent"')
     s.text(x+32,y+192,'Agent Loop',13,600,'agent')
     for cx, title in zip((48,136,224), ('规划','行动','反思') if cn else ('Plan','Act','Reflect')):
         s.text(x+cx,y+221,title,12,500,anchor='middle')
@@ -180,7 +185,7 @@ def agent_mechanism(s, x, y):
     s.link('reflect-plan',[(x+224,y+242),(x+224,y+268),(x+48,y+268),(x+48,y+242)],'reflect','plan','agent',phase=3)
     s.link('experience',[(x+136,y+290),(x+136,y+340)],'loop','rsi','agent',dashed=True,phase=4.5)
     s.label(x+146,y+305,80,'经验 / 轨迹' if cn else 'Traces')
-    s.rect(x+20,y+340,232,158,'agent-tint','border',9)
+    s.rect(x+20,y+340,232,158,'agent-tint','border',9,extra='data-wave-role="agent"')
     s.text(x+32,y+362,'RSI · 自我改进' if cn else 'RSI · Self-improvement',13,600,'agent')
     for key,xx,yy,ww,title in [('eval',32,384,76,'评测' if cn else 'Evaluate'),('improve',160,384,80,'改进' if cn else 'Improve'),('verify',100,450,76,'验证' if cn else 'Verify')]:
         s.add(f'<g class="node" id="{s.id}-{key}">')
@@ -195,7 +200,7 @@ def agent_mechanism(s, x, y):
 
 def cloud_mechanism(s, x, y):
     cn = s.lang == 'cn'
-    s.rect(x+12,y+170,248,350,'cloud-tint','border',9)
+    s.rect(x+12,y+170,248,350,'cloud-tint','border',9,extra='data-wave-role="cloud"')
     s.text(x+28,y+192,'Kubernetes',13,600,'cloud')
     s.cell('router',x+64,y+216,144,36,'Router',size=13)
     for key,px,label in [('prefill',24,'Prefill'),('decode',152,'Decode')]:
@@ -221,7 +226,7 @@ def cache_mechanism(s, x, y):
     cn = s.lang == 'cn'
     # L1 is owned by the inference worker. The connector exposes separate
     # scheduler lookup and worker load/save callbacks, not one shared service.
-    s.rect(x+20,y+170,232,122,'cache-tint','border',9)
+    s.rect(x+20,y+170,232,122,'cache-tint','border',9,extra='data-wave-role="cache"')
     s.text(x+32,y+192,'vLLM',13,600,'cache')
     s.cell('scheduler',x+32,y+208,96,64,'Scheduler',['Prefix hit'],size=12)
     s.cell('worker',x+144,y+208,96,64,'Worker',['L1 · HBM'],size=12)
@@ -237,7 +242,7 @@ def cache_mechanism(s, x, y):
     s.label(x+54,y+422,40,'读取' if cn else 'Read')
     s.label(x+190,y+422,48,'回写' if cn else 'Write')
     s.add(f'<g class="node" id="{s.id}-store">')
-    s.rect(x+32,y+458,208,100,'cache-tint','border',9)
+    s.rect(x+32,y+458,208,100,'cache-tint','border',9,extra='data-wave-role="cache" data-wave-depth="7" data-wave-amplitude="3"')
     s.text(x+44,y+480,'分层 KV 存储' if cn else 'Tiered KV Store',13,600,'cache')
     for j,(tier,en,zh) in enumerate(KV_TIERS[1:]):
         s.text(x+44,y+502+j*20,tier,11,600,'cache')
@@ -285,26 +290,58 @@ def stack(s):
         s.dot(24,y+14,role,4)
         s.text(40,y+19,title,15,600)
         for xx,yy,width,item in chips:s.chip(xx,yy,width,item,role)
-        if i<2:s.path(f'M24 {chips[-1][1]+48}H{s.w-24}','border',1)
+        s.rect(24,chips[-1][1]+32,s.w-48,12,extra=f'data-wave-role="{role}" data-wave-depth="5" data-wave-amplitude="2"')
+
+
+def exploration_symbol(s,cx,cy,role):
+    """Three domain symbols share a visual scale without suggesting a time sequence."""
+    s.add(f'<g transform="translate({cx} {cy})">')
+    s.add(f'<ellipse cx="0" cy="52" rx="62" ry="8" fill="{s.col(role)}" opacity=".06"/>')
+    if role=='agent':
+        s.add(f'<circle r="40" fill="{s.col("agent-tint")}" stroke="{s.col(role)}" stroke-opacity=".22"/>')
+        s.rect(-18,-14,36,28,'bg','agent',8)
+        s.path('M0 -14V-22','agent',1.5)
+        s.dot(-6,-2,'agent',2);s.dot(6,-2,'agent',2)
+        for i,(x,y) in enumerate(((0,-40),(35,20),(-35,20))):
+            s.add(f'<g class="explore-node" style="animation-delay:{-i*.6}s">')
+            s.add(f'<circle cx="{x}" cy="{y}" r="9" fill="{s.col("bg")}" stroke="{s.col(role)}" stroke-width="1.5"/>')
+            s.dot(x,y,role,3);s.add('</g>')
+    elif role=='cloud':
+        for i,(x,y,label) in enumerate(((-32,-6,'P'),(32,8,'D'))):
+            s.add(f'<g transform="translate({x} {y})"><g class="explore-float" style="animation-delay:{-i*1.2}s">')
+            s.add(f'<path d="M-28 0L0 14 28 0V13L0 27-28 13Z" fill="{s.col(role)}" fill-opacity=".18" stroke="{s.col(role)}" stroke-opacity=".4"/>')
+            s.add(f'<path d="M-28 0L0-14 28 0 0 14Z" fill="{s.col("cloud-tint")}" stroke="{s.col(role)}" stroke-opacity=".7"/>')
+            s.text(0,5,label,14,600,role,'middle');s.add('</g></g>')
+    else:
+        for i in range(4):
+            x=(i-1.5)*6;y=30-i*16
+            s.add(f'<g transform="translate({x} {y})"><g class="explore-float" style="animation-delay:{-i*.45}s">')
+            s.add(f'<path d="M-46 0L0 20 46 0V7L0 27-46 7Z" fill="{s.col(role)}" fill-opacity=".16" stroke="{s.col(role)}" stroke-opacity=".28"/>')
+            s.add(f'<path d="M-46 0L0-20 46 0 0 20Z" fill="{s.col("cache-tint")}" stroke="{s.col(role)}" stroke-opacity=".6"/>')
+            if i==3:s.text(0,5,'KV',14,600,role,'middle')
+            s.add('</g></g>')
+    s.add('</g>')
 
 
 def journey(s):
     cn=s.lang=='cn'
-    s.text(24,32,'三个方向，持续并行推进' if cn else 'Three directions, moving forward together',13,color='muted')
-    tracks=[('AI 智能体' if cn else 'AI Agent',AGENT_DETAIL[s.lang],'agent'),('云原生 AI' if cn else 'Cloud Native AI',CLOUD_DETAIL[s.lang],'cloud'),('推理加速' if cn else 'Inference acceleration',INFERENCE_DETAIL[s.lang],'cache')]
-    for i,(title,detail,role) in enumerate(tracks):
-        y=76+i*(136 if s.mobile else 94)
-        s.dot(28,y-5,role,4)
-        s.text(44,y,title,16,600)
-        s.text(44,y+26,detail,12,color='muted')
-        x1,x2,yy=(44,332,y+60) if s.mobile else (384,840,y+8)
-        path=f'M{x1} {yy}H{x2}'
-        s.path(path,role,1.5,extra=f'marker-end="url(#{s.id}-arrow)"')
-        s.path(path,role,3,extra=f'class="parallel-flow" pathLength="100" style="animation-delay:{-i*3}s" aria-hidden="true"')
+    tracks=[
+        ('AI 智能体' if cn else 'AI Agent',AGENT_DETAIL[s.lang],'agent','编排与自我改进' if cn else 'Orchestration & self-improvement'),
+        ('云原生 AI' if cn else 'Cloud Native AI',CLOUD_DETAIL[s.lang],'cloud','分离部署与资源调度' if cn else 'P/D deployment & scheduling'),
+        ('推理加速' if cn else 'Inference acceleration',INFERENCE_DETAIL[s.lang],'cache','分层卸载与缓存复用' if cn else 'KV offload & cache reuse'),
+    ]
+    for i,(title,detail,role,focus) in enumerate(tracks):
+        x,y,w=(16,12+i*252,328) if s.mobile else (16+i*288,16,272)
+        center=x+w/2
+        s.text(center,y+28,title,18,600,role,'middle')
+        exploration_symbol(s,center,y+(92 if s.mobile else 100),role)
+        s.text(center,y+(164 if s.mobile else 178),focus,13,500,anchor='middle',width=w-24,leading=19)
+        s.text(center,y+(202 if s.mobile else 222),detail,12,color='muted',anchor='middle',width=w-24)
+        s.rect(x,y+(218 if s.mobile else 240),w,22,extra=f'data-wave-role="{role}" data-wave-depth="9" data-wave-amplitude="4"')
 
 
 def footer(s):
-    s.rect(0,0,s.w,s.h,'paper',radius=18)
+    s.rect(0,0,s.w,s.h,'paper',radius=18,extra='data-wave-role="cloud" data-wave-depth="18"')
     if s.mobile:
         used=s.text(24,48,s.copy['footer'],20,500,width=312,leading=30)
         s.text(24,48+used+24,'blog.lei6393.com',14,color='muted')
@@ -316,7 +353,7 @@ def footer(s):
 
 
 DRAW=dict(zip(SECTIONS,(atlas,capabilities,stack,journey,footer)))
-HEIGHTS={'atlas':(488,1060),'capabilities':(604,1796),'stack':(320,594),'journey':(300,438),'footer':(116,204)}
+HEIGHTS={'atlas':(488,1060),'capabilities':(604,1796),'stack':(320,594),'journey':(300,768),'footer':(116,204)}
 
 
 def adaptive(section,lang):
@@ -372,10 +409,11 @@ def build():
                                   'footer':COPY[lang]['footer']}
                     desc=descriptions[section]
                     result=s.finish(TITLES[lang][section],desc)
+                    root=ET.fromstring(result)
                     if section=='capabilities':
-                        root=ET.fromstring(result)
                         apply_response_motion(root,section,theme)
-                        result='<?xml version="1.0" encoding="UTF-8"?>\n'+ET.tostring(root,encoding='unicode')+'\n'
+                    add_wave_surfaces(root,theme)
+                    result='<?xml version="1.0" encoding="UTF-8"?>\n'+ET.tostring(root,encoding='unicode')+'\n'
                     (ASSETS/f"profile-{section}-{lang}-{theme}-{'mobile' if mobile else 'desktop'}.svg").write_text(result)
             adaptive(section,lang)
     for lang in ('en','cn'):update_readme(lang)
@@ -384,19 +422,19 @@ def build():
 
 [中文 README](../../README_CN.md) · [English README](../../README.md)
 
-保留已选定的 01「轨道标识」构图，首屏与核心能力采用 03「模块响应」动效。总图分为智能体应用、推理服务、云原生基础设施三层，每层再按职责划分组件；层间箭头表示依赖关系。
+保留已选定的 01「轨道标识」构图，首屏与核心能力采用加快后的 03「模块响应」动效，主要响应周期为 6 秒；系统架构、首屏面板、能力区和页尾加入浅色波浪。总图分为智能体应用、推理服务、云原生基础设施三层，每层再按职责划分组件；层间箭头表示依赖关系。
 
 - AI 智能体：任务内的 Agent Loop；RSI 按 Recursive Self-Improvement 表达，用“评测 → 改进 → 验证”的循环更新策略与 Skills。这里展示能力方向，不声称已实现无人监督的自我修改系统。
 - 云原生 AI：Kubernetes 内独立部署的 Prefill / Decode 池。Router 分发两类请求，P → D 箭头表示逻辑 KV 交接，具体传输可以是 P2P 或共享存储。
 - 推理加速：vLLM Scheduler 查询命中，Worker 经 KV Connector 加载、卸载 KV；L1 HBM 在引擎内，L2 DRAM、L3 本地 SSD、L4 远端存储位于外部存储侧。Connector 是 Scheduler / Worker 两侧接口角色的合并示意，不是共享进程。图中只表达技术机制，不标注具体缓存项目。
 - 技术栈：全部使用同一种标签样式和换行规则，保留原有技术名称，增加本轮重点。
-- 并行探索：三个方向分别向前延伸，不再把它们画成先后接替的阶段。
+- 并行探索：智能体循环、P/D 双实例和四层 KV 堆叠并列呈现，底部波面持续流动；三个方向没有先后顺序，也不使用进度条或阶段终点。
 
 L1–L4 是本图按介质做的层级标记，不是 GPU 硬件缓存编号，也不表示每次请求依次访问四层。图中不添加性能数值。
 
 ## 图形预览
 
-![三层架构](architecture.png)
+![三层架构波浪](architecture.gif)
 ![核心能力动效](capabilities.gif)
 ![并行探索](parallel-tracks.gif)
 
