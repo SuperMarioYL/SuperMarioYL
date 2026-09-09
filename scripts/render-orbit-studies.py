@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 from profile_content import INFERENCE_DETAIL, AGENT_DETAIL, CLOUD_DETAIL
+from profile_motion import apply_response_motion
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "readme-previews" / "orbits"
@@ -409,7 +410,12 @@ def build():
                     s=SVG(study,lang,theme,mobile,HEIGHTS[study][mobile])
                     draw(s)
                     description=(NAMES if lang=='cn' else EN)[study][1]
-                    (dest/f'{lang}-{theme}-{"mobile" if mobile else "desktop"}.svg').write_text(s.finish(description))
+                    result=s.finish(description)
+                    if study=='01-identity':
+                        root=ET.fromstring(result)
+                        apply_response_motion(root,'hero',theme)
+                        result='<?xml version="1.0" encoding="UTF-8"?>\n'+ET.tostring(root,encoding='unicode')+'\n'
+                    (dest/f'{lang}-{theme}-{"mobile" if mobile else "desktop"}.svg').write_text(result)
             adaptive_mobile(study,lang)
             if study=='01-identity':
                 for variant in ('light-desktop','dark-desktop','mobile'):

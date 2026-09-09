@@ -7,6 +7,7 @@ import re
 import xml.etree.ElementTree as ET
 
 from profile_content import COPY, KV_TIERS, UCM_PREFIX_CACHE, TITLES, CAPABILITY_DESCRIPTION, TECH_STACK, AGENT_DETAIL, CLOUD_DETAIL, INFERENCE_DETAIL
+from profile_motion import apply_response_motion
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets"
@@ -370,7 +371,11 @@ def build():
                                   'journey':'AI 智能体、云原生 AI 与推理加速并行推进。' if lang=='cn' else 'Parallel work on AI agents, cloud-native AI and inference acceleration.',
                                   'footer':COPY[lang]['footer']}
                     desc=descriptions[section]
-                    result=s.finish(TITLES[lang][section],desc);ET.fromstring(result)
+                    result=s.finish(TITLES[lang][section],desc)
+                    if section=='capabilities':
+                        root=ET.fromstring(result)
+                        apply_response_motion(root,section,theme)
+                        result='<?xml version="1.0" encoding="UTF-8"?>\n'+ET.tostring(root,encoding='unicode')+'\n'
                     (ASSETS/f"profile-{section}-{lang}-{theme}-{'mobile' if mobile else 'desktop'}.svg").write_text(result)
             adaptive(section,lang)
     for lang in ('en','cn'):update_readme(lang)
@@ -379,7 +384,7 @@ def build():
 
 [中文 README](../../README_CN.md) · [English README](../../README.md)
 
-保留已选定的 01「轨道标识」。总图分为智能体应用、推理服务、云原生基础设施三层，每层再按职责划分组件；层间箭头表示依赖关系。
+保留已选定的 01「轨道标识」构图，首屏与核心能力采用 03「模块响应」动效。总图分为智能体应用、推理服务、云原生基础设施三层，每层再按职责划分组件；层间箭头表示依赖关系。
 
 - AI 智能体：任务内的 Agent Loop；RSI 按 Recursive Self-Improvement 表达，用“评测 → 改进 → 验证”的循环更新策略与 Skills。这里展示能力方向，不声称已实现无人监督的自我修改系统。
 - 云原生 AI：Kubernetes 内独立部署的 Prefill / Decode 池。Router 分发两类请求，P → D 箭头表示逻辑 KV 交接，具体传输可以是 P2P 或共享存储。
