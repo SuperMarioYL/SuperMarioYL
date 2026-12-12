@@ -1,0 +1,26 @@
+/* Keep stepped motion on the same clock. Finer increments for long routes. */
+.run { stroke-dashoffset: 9; animation: run 2.8s steps(var(--frames,56)) infinite }
+@keyframes run { to { stroke-dashoffset: -103 } }
+.blink { animation: blink 2.4s steps(var(--frames,12)) infinite }
+@keyframes blink { 0%, 100% { opacity: .18 } 50% { opacity: 1 } }
+.jump { animation: jump 2.4s steps(6) infinite }
+@keyframes jump { 0%,100% { transform:translateY(4px) } 50% { transform:translateY(-6px) } }
+.meter { transform-box:fill-box; transform-origin:bottom; animation:meter 1.6s steps(4) infinite }
+@keyframes meter { 0%,100% { transform:scaleY(.26) } 25% { transform:scaleY(.87) }
+  50% { transform:scaleY(.45) } 75% { transform:scaleY(1) } }
+.breeze { animation:breeze 12s steps(80) infinite alternate }
+@keyframes breeze { from { transform:translateX(-24px) } to { transform:translateX(24px) } }
+.sail { animation:sail 18s steps(200) infinite alternate }
+@keyframes sail { from { transform:translateX(-86px) } to { transform:translateX(98px) } }
+.radar { transform-box:fill-box; transform-origin:center; animation:radar 2.6s steps(26) infinite }
+@keyframes radar { 0% { transform:scale(.28); opacity:.9 } 100% { transform:scale(1.25); opacity:0 } }
+/* One pulse per transfer in a six-second loop. The arrows are always present. */
+.transmit { opacity:0; stroke-dasharray:22 102; animation:transmit 6s steps(20) infinite }
+@keyframes transmit { 0% { stroke-dashoffset:22; opacity:1 }
+  16.6667%,100% { stroke-dashoffset:-100; opacity:0 } }
+.response { opacity:0; animation:response 6s steps(6) infinite }
+@keyframes response { 0%,25%,100% { opacity:0 } 5%,15% { opacity:1 } }
+@media (prefers-reduced-motion: reduce), print {
+  * { animation:none !important }
+  .run, .radar, .transmit, .response { display:none }
+}

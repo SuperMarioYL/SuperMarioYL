@@ -1,456 +1,381 @@
 #!/usr/bin/env python3
-"""Render the active README sections in both languages, themes and layouts."""
-from copy import deepcopy
-from html import escape
-from pathlib import Path
-import re
-import xml.etree.ElementTree as ET
+"""Regenerate the 12 animated README assets with Python 3 and cwebp.
 
-from profile_content import COPY, KV_TIERS, UCM_PREFIX_CACHE, TITLES, CAPABILITY_DESCRIPTION, TECH_STACK, AGENT_DETAIL, CLOUD_DETAIL, INFERENCE_DETAIL
-from profile_motion import apply_response_motion, add_wave_surfaces
+Run python3 scripts/render-profile-sections.py. Only files in assets/ are written.
+The two README files own the links, image descriptions and surrounding paragraphs.
+"""
+
+import re
+from base64 import b64encode
+from pathlib import Path
+from subprocess import check_output
+
+from profile_art import (
+    COLORS,
+    INK,
+    MONO,
+    MUTED,
+    RULE,
+    Canvas,
+    fx,
+    puff,
+    sea,
+    sparkle,
+    sprite,
+)
+from profile_content import (
+    AGENT,
+    CACHE,
+    CLOUD,
+    KV_TIERS,
+    TECH_STACK,
+    TITLES,
+    Profile,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets"
-REVIEW = ROOT / "readme-previews" / "cache-refresh"
-NS = "{http://www.w3.org/2000/svg}"
-ET.register_namespace("", NS[1:-1])
-FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif"
-SECTIONS = ("atlas", "capabilities", "stack", "journey", "footer")
 
 
-def wrap(value, width, size):
-    def length(text):
-        return sum(1 if ord(c) > 255 else .28 if c in " il.,·" else .85 if c in "MW@" else .58 for c in text) * size
-    result, current = [], ""
-    for word in re.findall(r"[A-Za-z0-9][A-Za-z0-9_./+&-]*|\s+|.", value):
-        if current and length(current + word) > width:
-            result.append(current.rstrip())
-            current = word.lstrip()
-        else:
-            current += word
-    if current.strip():
-        result.append(current.rstrip())
-    return result
+def wordmark(s, x, y, unit):
+    """A stepped Leo signature that renders identically without a pixel font."""
+    rows = (
+        "11000000000000000",
+        "11000000000000000",
+        "11000001110001110",
+        "11000011011011011",
+        "11000011111011011",
+        "11000011000011011",
+        "11111001111001110",
+    )
+    pixels = "".join(
+        f"M{i} {j}h1v1h-1Z" for j, row in enumerate(rows) for i, ch in enumerate(row) if ch == "1"
+    )
+    with s.group(x, y, unit):
+        s.path(pixels, "none", 0, COLORS[CLOUD], 'transform="translate(.35 .45)" opacity=".20"')
+        s.path(pixels, "none", 0, INK)
 
 
-def rounded(points, radius=8):
-    """Keep each connector's complete orthogonal route explicit at its call site."""
-    for a, b in zip(points, points[1:]):
-        assert a != b and (a[0] == b[0] or a[1] == b[1]), points
-    result = [f"M{points[0][0]} {points[0][1]}"]
-    for previous, corner, following in zip(points, points[1:], points[2:]):
-        before = abs(corner[0]-previous[0]) + abs(corner[1]-previous[1])
-        after = abs(following[0]-corner[0]) + abs(following[1]-corner[1])
-        r = min(radius, before/2, after/2)
-        start = tuple(corner[i]-(corner[i]-previous[i])*r/before for i in (0, 1))
-        end = tuple(corner[i]+(following[i]-corner[i])*r/after for i in (0, 1))
-        result.append(f"L{start[0]:g} {start[1]:g}Q{corner[0]} {corner[1]} {end[0]:g} {end[1]:g}")
-    result.append(f"L{points[-1][0]} {points[-1][1]}")
-    return "".join(result)
+def seaside(s):
+    s.trace("M123 149C121 127 241 106 247 139S123 177 123 149Z", "#fff", 1.4, 3.1, 4)
+    for x, y in ((147, 164), (236, 127)):
+        s.dot(x, y, 11, "none", 'stroke="#fff3fc" stroke-width="2" ' + fx("radar", x * 0.15))
+    for i in range(3):
+        s.trace(f"M664 {103 + i * 30}l61 13 56 -18", "#fffeeb", i * 0.45, 2.6, 3, 20)
+    s.trace("M545 238H577L588 249H608L621 236H639", "#fff", 0, 2.4, 4, 19)
+    for i, x in enumerate((301, 332, 370, 521, 582)):
+        s.trace(f"M{x} {153 + (i % 3) * 12}h31", "#fff", i * 0.6, 3, 2.5, 22)
 
 
-class Figure:
-    def __init__(self, section, lang, theme, mobile, height):
-        self.section, self.lang, self.theme, self.mobile = section, lang, theme, mobile
-        self.w, self.h = (360 if mobile else 880), height
-        self.id = f"profile-{section}-{lang}-{theme}-{'mobile' if mobile else 'desktop'}"
-        self.copy = COPY[lang]
-        self.c = {
-            "bg": "#0D1117", "paper": "#172131", "ink": "#EAF0F9", "muted": "#A6B4C8", "line": "#7E90A9", "border": "#35445A",
-            "agent": "#AE9BEF", "cloud": "#85AFF0", "cache": "#6DC7AC",
-            "agent-tint": "#24223B", "cloud-tint": "#1C2D43", "cache-tint": "#1A302E",
-        } if theme == "dark" else {
-            "bg": "#FFFFFF", "paper": "#F7F9FC", "ink": "#243047", "muted": "#5B6B82", "line": "#8291A6", "border": "#D5DEEB",
-            "agent": "#6951BD", "cloud": "#3469B6", "cache": "#227F69",
-            "agent-tint": "#F3F0FB", "cloud-tint": "#EDF3FC", "cache-tint": "#EEF7F3",
-        }
-        self.parts = []
-        self.defs = []
-        self.rect(0, 0, self.w, self.h, "bg")
-
-    def col(self, key):
-        return self.c.get(key, key)
-
-    def add(self, value):
-        self.parts.append(value)
-
-    def rect(self, x, y, w, h, fill="none", stroke="none", radius=0, extra=""):
-        self.add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}" fill="{self.col(fill)}" stroke="{self.col(stroke)}" {extra}/>')
-
-    def text(self, x, y, value, size=14, weight=400, color="ink", anchor="start", width=None, leading=None):
-        rows = wrap(value, width, size) if width else [value]
-        line_height = leading or size + 7
-        content = " ".join(f'<tspan x="{x}" dy="{0 if i == 0 else line_height}">{escape(row)}</tspan>' for i, row in enumerate(rows))
-        self.add(f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{self.col(color)}" text-anchor="{anchor}">{content}</text>')
-        return len(rows) * line_height
-
-    def path(self, d, color="line", width=1.5, extra=""):
-        self.add(f'<path d="{d}" fill="none" stroke="{self.col(color)}" stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round" {extra}/>')
-
-    def dot(self, x, y, role, r=4):
-        self.add(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{self.col(role)}"/>')
-
-    def link(self, name, points, source, destination, color="line", dashed=False, phase=None):
-        d = rounded(points)
-        dash = 'stroke-dasharray="5 5"' if dashed else ""
-        self.path(d, color, 1.3 if dashed else 1.6, f'id="{self.id}-edge-{name}" class="connector" data-from="{source}" data-to="{destination}" {dash} marker-end="url(#{self.id}-arrow)"')
-        if phase is not None:
-            self.path(d, "agent" if color == "line" else color, 2.6, f'class="flow" pathLength="100" style="animation-delay:{phase}s" aria-hidden="true"')
-
-    def label(self, x, y, w, value):
-        self.rect(x, y, w, 20, "bg", radius=3, extra='class="label-mask"')
-        self.text(x+w/2, y+14, value, 12, color="muted", anchor="middle")
-
-    def chip(self, x, y, w, text, role, size=12):
-        self.rect(x, y, w, 26, role+"-tint", "border", 7)
-        self.text(x+w/2, y+18, text, size, 500, role, "middle")
-
-    def cell(self, key, x, y, w, h, title, body=(), role=None, size=14):
-        self.add(f'<g class="node" id="{self.id}-{key}">')
-        self.rect(x,y,w,h,role+'-tint' if role else 'bg','border',7)
-        self.text(x+12,y+22,title,size,600,role or 'ink',width=w-24)
-        at=y+42
-        for value in body:
-            at+=self.text(x+12,at,value,12,color='muted',width=w-24,leading=18)
-        self.add('</g>')
-
-    def finish(self, title, description):
-        self.defs.append(f'<marker id="{self.id}-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L7 4L1 7" fill="none" stroke="{self.c["line"]}" stroke-width="1.3"/></marker>')
-        style='''
-.flow{opacity:0;stroke-dasharray:12 88;stroke-dashoffset:100;animation:flow 6s linear infinite}
-@keyframes flow{0%{opacity:0;stroke-dashoffset:100}3%{opacity:1}12%{opacity:1;stroke-dashoffset:0}16%,100%{opacity:0;stroke-dashoffset:0}}
-.explore-float{animation:explore-float 3s ease-in-out infinite}
-@keyframes explore-float{50%{transform:translateY(-3px)}}
-.explore-node{transform-box:fill-box;transform-origin:center;animation:explore-node 3s ease-in-out infinite}
-@keyframes explore-node{0%,100%{transform:scale(1);opacity:.7}35%{transform:scale(1.18);opacity:1}}
-svg:target *{animation:none!important}@media print{*{animation:none!important}}
-svg:target .explore-float,svg:target .explore-node{transform:none!important}
-@media(prefers-reduced-motion:reduce){.explore-float,.explore-node{transform:none!important}}
-@media print{.explore-float,.explore-node{transform:none!important}}
-svg:target .flow{display:none}@media(prefers-reduced-motion:reduce){.flow{display:none}*{animation:none!important}}@media print{.flow{display:none}}
-'''
-        return f'''<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{self.h}" viewBox="0 0 {self.w} {self.h}" id="{self.id}-static" role="img" aria-labelledby="{self.id}-title {self.id}-desc" font-family="{FONT}">
-<title id="{self.id}-title">{escape(title)}</title><desc id="{self.id}-desc">{escape(description)}</desc>
-<defs>{''.join(self.defs)}<style>{style}</style></defs>{''.join(self.parts)}</svg>\n'''
+def animate_scene(s, y, encoded, height):
+    """Leave the original illustration and the text stationary. Animate its lights and weather."""
+    s.add(
+        f'<image y="{y}" width="880" height="{height}" href="data:image/webp;base64,{encoded}" preserveAspectRatio="xMidYMid slice"/>'
+    )
+    with s.group(0, y):
+        seaside(s)
+        racks, top, gap, origin = (403, 486), 187, 18, 127
+        for j, x in enumerate(racks):
+            for i in range(3):
+                width = 16
+                s.rect(
+                    x - width / 2,
+                    top + i * gap - 1.5,
+                    width,
+                    3,
+                    "white",
+                    extra=fx("blink", j * 0.5 + i * 0.36, 1.6),
+                )
+            s.trace(f"M{442 + j * 5} {origin}L{x} {top - 15}", "#fcffff", j * 0.6, 1.8, 3.5, 23)
+        for i, (x, yy) in enumerate(((118, 55), (324, 52), (603, 43), (755, 72), (661, 124))):
+            sparkle(s, x, yy, "white", i * 0.7, 0.94)
 
 
-def atlas(s):
-    cn = s.lang == 'cn'
-    # These are architectural boundaries, not successive steps of one request.
-    layers = [
-        ('agent', 'AI 智能体' if cn else 'AI Agent', '应用层' if cn else 'APPLICATION', [
-            ('智能体运行' if cn else 'Agent runtime', ['Agent Loop · Multi-agent', '规划 · 护栏 · 反思' if cn else 'Planning · Guardrails · Reflection']),
-            ('工具与上下文' if cn else 'Tools & context', ['MCP · Skills', 'Memory · RAG · GraphRAG']),
-            ('评测与自改进' if cn else 'Evaluation & improvement', ['Eval · Observability', 'RSI · 策略 / Skills' if cn else 'RSI · Policies / Skills']),
-        ]),
-        ('cache', '推理加速' if cn else 'Inference acceleration', '推理层' if cn else 'MODEL SERVING', [
-            ('推理引擎' if cn else 'Inference engines', ['vLLM / SGLang', 'Scheduler · Model execution']),
-            ('KV 接入' if cn else 'KV integration', ['vLLM KV Connector', '命中查询 · 加载 · 卸载' if cn else 'Lookup · Load · Offload']),
-            ('分层缓存' if cn else 'Tiered KV cache', ['Prefix Cache · KV Offload', 'HBM · DRAM · SSD · Remote']),
-        ]),
-        ('cloud', '云原生 AI' if cn else 'Cloud Native AI', '基础设施层' if cn else 'INFRASTRUCTURE', [
-            ('入口与路由' if cn else 'Gateway & routing', ['Gateway · Router', '多租户服务' if cn else 'Multi-tenant serving']),
-            ('PD 工作负载' if cn else 'P/D workloads', ['Prefill pool · Decode pool', '独立部署与扩缩容' if cn else 'Independent deployment & scale']),
-            ('计算与存储' if cn else 'Compute & storage', ['Kubernetes · GPU scheduling', 'Storage · Networking']),
-        ]),
-    ]
-    for i, (role, title, label, cells) in enumerate(layers):
-        x, y, w, h = (16, 16+i*354, 328, 330) if s.mobile else (16, 16+i*160, 848, 140)
-        s.rect(x,y,w,h,role+'-tint','border',12,extra=f'class="layer" data-wave-role="{role}" data-wave-crest="{60 if s.mobile else 44}" data-wave-amplitude="4"')
-        s.rect(x,y+22,3,24,role,radius=1)
-        s.text(x+16,y+30,title,18,600,role)
-        if s.mobile:
-            s.text(x+16,y+52,label,11,color='muted')
-        else:
-            s.text(x+w-16,y+29,label,11,500,'muted','end')
-        for j,(name,body) in enumerate(cells):
-            cx,cy,cw = (x+16,y+68+j*84,w-32) if s.mobile else (x+16+j*272,y+52,256)
-            s.cell(f'{role}-{j}',cx,cy,cw,72,name,body,size=13)
-        # Short vertical joins express layer dependency without routing through modules.
+def cover(content, encoded):
+    cn = content.lang == "cn"
+    slogan = "AI 系统，为生产而打造。" if cn else "AI systems, made to run in production."
+    credit = (
+        "Bison 构建者   ·   两本工程手册作者"
+        if cn
+        else "Builder of Bison   ·   Author of 2 engineering cookbooks"
+    )
+    layers = "一个技术栈 · 三个层次" if cn else "one stack · three layers"
+    top, height = 85, 293
+    y = top + height
+    s = Canvas(y + 135)
+    wordmark(s, 34, 19, 6)
+    s.title(168, 51, slogan, 21)
+    for i, x in enumerate((742, 778, 814)):
+        sparkle(s, x, 41, COLORS[i], i * 0.46, 1.32)
+    animate_scene(s, top, encoded, height)
+    for role in range(3):
+        x = (150, 440, 730)[role]
+        name, level = content.labels[role]
+        detail = content.details[role]
+        c = COLORS[role]
+        if role:
+            s.rect(x - 145, y + 19, 1, 60, RULE)
+        s.text(x, y + 25, level, 12, c, 650, "middle", MONO)
+        s.title(x, y + 52, name, 20, "middle")
+        s.text(x, y + 76, detail, 14, MUTED, 500, "middle")
+        s.track(f"M{x - 108} {y + 91}h216", c, role * 0.76, 2)
+    s.text(35, y + 119, credit, 13, MUTED, 500)
+    s.text(845, y + 119, layers, 12, MUTED, 500, "end", MONO)
+    return s
+
+
+def node(s, x, y, w, label, role, detail="", phase=0):
+    """Keep names still. The light under the label shows the node responding."""
+    c = COLORS[role]
+    h = 52 if detail else 34
+    r = 2
+    s.rect(x, y + 3, w, h, RULE, r)
+    s.rect(x, y, w, h, "#ffffff", r, f'stroke="{c}" stroke-opacity=".65"')
+    s.rect(x, y, w, h, c, r, 'fill-opacity=".18" ' + fx("response", phase))
+    s.rect(x + 8, y + h - 3, w - 16, 3, c, 1, fx("response", phase))
+    s.text(x + w / 2, y + (20 if detail else 22), label, 14, INK, 640, "middle")
+    if detail:
+        s.text(x + w / 2, y + 39, detail, 12, MUTED, 450, "middle")
+
+
+def flow(s, d, role, start, arrow="right"):
+    """Terminal arrows remain legible without motion."""
+    c = COLORS[role]
+    s.path(d, c, 1.4, extra='opacity=".6"')
+    # One normalized traversal lasts a second within the six-second sequence.
+    attr = fx("transmit", 6 - start)
+    s.add(
+        f'<path d="{d}" fill="none" stroke="{c}" stroke-width="4" stroke-linecap="round" pathLength="100" {attr}/>'
+    )
+    x, y = map(int, d.split("L")[-1].split())
+    tip = {"right": "l-7 -4v8Z", "left": "l7 -4v8Z", "down": "l-4 -7h8Z", "up": "l-4 7h8Z"}[arrow]
+    s.path(f"M{x} {y}" + tip, "none", 0, c)
+
+
+def agent_loop(s, cn):
+    plan, act, reflect = ("规划", "行动", "反思") if cn else ("Plan", "Act", "Reflect")
+    evaluate, improve, verify = ("评测", "改进", "验证") if cn else ("Evaluate", "Improve", "Verify")
+    rsi = "RSI · 自我改进" if cn else "RSI · Self-improvement"
+    traces = "经验 / 轨迹" if cn else "Traces"
+    policy = "更新策略 / Skills" if cn else "Policy / Skills"
+    c = COLORS[AGENT]
+    s.text(24, 23, "Agent Loop", 14, c, 650)
+    s.text(259, 120, rsi, 14, c, 650, "middle")
+    for i, (a, b) in enumerate(((plan, evaluate), (act, improve), (reflect, verify))):
+        x = 24 + i * 174
+        node(s, x, 36, 122, a, AGENT, phase=-i * 0.85)
+        node(s, x, 132, 122, b, AGENT, phase=-2.55 - i * 0.85)
         if i < 2:
-            cx = s.w/2
-            s.link(f'layer-{i}',[(cx,y+h),(cx,y+h+24 if s.mobile else y+h+20)],'','',role)
+            for y, delay in ((53, 0), (149, 2.55)):
+                flow(s, f"M{x + 122} {y}L{x + 174} {y}", AGENT, delay + i * 0.85)
+    flow(s, "M434 36V10H125L125 36", AGENT, 1.7, "down")
+    flow(s, "M434 70V95H85L85 132", AGENT, 1.7, "down")
+    s.text(259, 86, traces, 12, MUTED, 500, "middle")
+    flow(s, "M435 166V179H121L121 166", AGENT, 4.25, "up")
+    flow(s, "M494 149H556V197H6V53L24 53", AGENT, 4.7)
+    s.text(544, 185, policy, 12, MUTED, 500, "end")
 
 
-def agent_mechanism(s, x, y):
-    cn = s.lang == 'cn'
-    s.rect(x+20,y+170,232,120,'agent-tint','border',9,extra='data-wave-role="agent"')
-    s.text(x+32,y+192,'Agent Loop',13,600,'agent')
-    for cx, title in zip((48,136,224), ('规划','行动','反思') if cn else ('Plan','Act','Reflect')):
-        s.text(x+cx,y+221,title,12,500,anchor='middle')
-        s.dot(x+cx,y+238,'agent',4)
-    s.link('plan-act',[(x+52,y+238),(x+132,y+238)],'plan','act','agent',phase=0)
-    s.link('act-reflect',[(x+140,y+238),(x+220,y+238)],'act','reflect','agent',phase=1.5)
-    s.link('reflect-plan',[(x+224,y+242),(x+224,y+268),(x+48,y+268),(x+48,y+242)],'reflect','plan','agent',phase=3)
-    s.link('experience',[(x+136,y+290),(x+136,y+340)],'loop','rsi','agent',dashed=True,phase=4.5)
-    s.label(x+146,y+305,80,'经验 / 轨迹' if cn else 'Traces')
-    s.rect(x+20,y+340,232,158,'agent-tint','border',9,extra='data-wave-role="agent"')
-    s.text(x+32,y+362,'RSI · 自我改进' if cn else 'RSI · Self-improvement',13,600,'agent')
-    for key,xx,yy,ww,title in [('eval',32,384,76,'评测' if cn else 'Evaluate'),('improve',160,384,80,'改进' if cn else 'Improve'),('verify',100,450,76,'验证' if cn else 'Verify')]:
-        s.add(f'<g class="node" id="{s.id}-{key}">')
-        s.rect(x+xx,y+yy,ww,30,'bg','border',6)
-        s.text(x+xx+ww/2,y+yy+20,title,12,500,anchor='middle');s.add('</g>')
-    s.link('eval-improve',[(x+108,y+399),(x+160,y+399)],'eval','improve','agent',phase=6)
-    s.link('improve-verify',[(x+200,y+414),(x+200,y+432),(x+138,y+432),(x+138,y+450)],'improve','verify','agent',phase=7.5)
-    s.link('verify-eval',[(x+100,y+465),(x+70,y+465),(x+70,y+414)],'verify','eval','agent',dashed=True)
-    s.link('update-policy',[(x+138,y+480),(x+138,y+520),(x+8,y+520),(x+8,y+254),(x+20,y+254)],'verify','loop','agent',phase=9)
-    s.label(x+30,y+510,100,'更新策略 / Skills' if cn else 'Policy / Skills')
+def pd_handoff(s, cn):
+    p_req, d_req = ("预填充请求", "解码请求") if cn else ("Prefill request", "Decode request")
+    deploy = "独立部署 · 独立扩缩容" if cn else "Deploy & scale independently"
+    scheduling = "GPU 调度 · 多租户" if cn else "GPU scheduling · Multi-tenancy"
+    c = COLORS[CLOUD]
+    s.text(24, 27, "Kubernetes", 14, c, 650)
+    node(s, 218, 9, 144, "Router", CLOUD)
+    for x, name, detail, req, start in (
+        (38, "Prefill", "GPU pool", p_req, 0),
+        (374, "Decode", "GPU pool", d_req, 1.25),
+    ):
+        mid = x + 84
+        flow(s, f"M290 43V61H{mid}L{mid} 103", CLOUD, start, "down")
+        s.text(mid + 12, 86, req, 12, MUTED)
+        node(s, x, 103, 168, name, CLOUD, detail, -start - 0.9)
+        for j in range(3):
+            s.rect(x + 15 + j * 9, 131, 6, 14, c, 1, fx("meter", -start + j * 0.3))
+    s.text(290, 117, "KV", 13, COLORS[CACHE], 700, "middle")
+    flow(s, "M206 129L374 129", CACHE, 2.45)
+    s.text(38, 186, deploy, 13, c, 600)
+    s.text(542, 186, scheduling, 12, MUTED, 500, "end")
 
 
-def cloud_mechanism(s, x, y):
-    cn = s.lang == 'cn'
-    s.rect(x+12,y+170,248,350,'cloud-tint','border',9,extra='data-wave-role="cloud"')
-    s.text(x+28,y+192,'Kubernetes',13,600,'cloud')
-    s.cell('router',x+64,y+216,144,36,'Router',size=13)
-    for key,px,label in [('prefill',24,'Prefill'),('decode',152,'Decode')]:
-        s.add(f'<g class="node" id="{s.id}-{key}">')
-        s.rect(x+px,y+322,96,114,'bg','border',8)
-        s.text(x+px+48,y+346,label,14,600,'cloud','middle')
-        s.text(x+px+48,y+366,'GPU pool',11,color='muted',anchor='middle')
-        for dx in (20,54):
-            s.rect(x+px+dx,y+384,22,22,'cloud-tint','border',4)
-            s.rect(x+px+dx+6,y+390,10,10,'none','cloud',2)
-        s.add('</g>')
-    s.link('route-prefill',[(x+100,y+252),(x+100,y+280),(x+72,y+280),(x+72,y+322)],'router','prefill','cloud',phase=0)
-    s.link('route-decode',[(x+172,y+252),(x+172,y+280),(x+200,y+280),(x+200,y+322)],'router','decode','cloud',phase=2)
-    s.label(x+22,y+288,100,'预填充请求' if cn else 'Prefill request')
-    s.label(x+148,y+288,102,'解码请求' if cn else 'Decode request')
-    s.link('kv-handoff',[(x+120,y+392),(x+152,y+392)],'prefill','decode','cache',phase=4)
-    s.text(x+136,y+381,'KV',10,600,'cache','middle')
-    s.text(x+136,y+470,'独立部署 · 独立扩缩容' if cn else 'Deploy & scale independently',12,500,'cloud','middle')
-    s.text(x+136,y+496,'GPU 调度 · 多租户' if cn else 'GPU scheduling · Multi-tenancy',11,color='muted',anchor='middle')
+def cache_reuse(s, cn):
+    interface = "KV 传输接口" if cn else "KV transfer interface"
+    lookup, load, offload = ("命中查询", "加载", "卸载") if cn else ("Lookup", "Load", "Offload")
+    read, write = ("读取", "回写") if cn else ("Read", "Write")
+    store = "分层 KV 存储" if cn else "Tiered KV Store"
+    c = COLORS[CACHE]
+    s.text(24, 21, "vLLM", 14, c, 650)
+    node(s, 24, 32, 126, "Scheduler", CACHE, "Prefix hit")
+    node(s, 24, 121, 126, "Worker", CACHE, "L1 · HBM", -2.6)
+    node(s, 229, 76, 130, "KV Connector", CACHE, interface, -0.8)
+    flow(s, "M150 58H192V89L229 89", CACHE, 0)
+    s.text(188, 47, lookup, 12, MUTED, 500, "middle")
+    flow(s, "M229 113H177V131L150 131", CACHE, 1.9, "left")
+    flow(s, "M150 161H293L293 128", CACHE, 3.35, "up")
+    s.text(168, 105, load, 12, MUTED, 500, "middle")
+    s.text(217, 177, offload, 12, MUTED, 500, "middle")
+    s.rect(426, 24, 144, 151, c, 6, 'fill-opacity=".06"')
+    s.text(498, 47, store, 14, c, 650, "middle")
+    for i, (tier, en, zh) in enumerate(KV_TIERS[1:]):
+        y = 78 + 36 * i
+        s.text(437, y, tier, 12, c, 650)
+        s.text(461, y, zh if cn else en, 12, INK, 500)
+        s.track(f"M438 {y + 9}H558", c, i * 0.35)
+    flow(s, "M426 90L359 90", CACHE, 0.95, "left")
+    flow(s, "M359 115L426 115", CACHE, 4.35)
+    s.text(393, 77, read, 12, MUTED, 500, "middle")
+    s.text(393, 135, write, 12, MUTED, 500, "middle")
 
 
-def cache_mechanism(s, x, y):
-    cn = s.lang == 'cn'
-    # L1 is owned by the inference worker. The connector exposes separate
-    # scheduler lookup and worker load/save callbacks, not one shared service.
-    s.rect(x+20,y+170,232,122,'cache-tint','border',9,extra='data-wave-role="cache"')
-    s.text(x+32,y+192,'vLLM',13,600,'cache')
-    s.cell('scheduler',x+32,y+208,96,64,'Scheduler',['Prefix hit'],size=12)
-    s.cell('worker',x+144,y+208,96,64,'Worker',['L1 · HBM'],size=12)
-    s.cell('connector',x+32,y+350,208,58,'KV Connector',['KV 传输接口' if cn else 'KV transfer interface'],role='cache',size=14)
-    s.link('lookup',[(x+64,y+272),(x+64,y+350)],'scheduler','connector','line',dashed=True,phase=0)
-    s.label(x+24,y+304,76,'命中查询' if cn else 'Lookup')
-    s.link('load-worker',[(x+164,y+350),(x+164,y+272)],'connector','worker','cache',phase=4)
-    s.link('offload-worker',[(x+220,y+272),(x+220,y+350)],'worker','connector','cache',phase=7)
-    s.label(x+136,y+304,56,'加载' if cn else 'Load')
-    s.label(x+194,y+304,64,'卸载' if cn else 'Offload')
-    s.link('load-store',[(x+100,y+458),(x+100,y+408)],'store','connector','cache',phase=2)
-    s.link('save-store',[(x+180,y+408),(x+180,y+458)],'connector','store','cache',phase=9)
-    s.label(x+54,y+422,40,'读取' if cn else 'Read')
-    s.label(x+190,y+422,48,'回写' if cn else 'Write')
-    s.add(f'<g class="node" id="{s.id}-store">')
-    s.rect(x+32,y+458,208,100,'cache-tint','border',9,extra='data-wave-role="cache" data-wave-depth="7" data-wave-amplitude="3"')
-    s.text(x+44,y+480,'分层 KV 存储' if cn else 'Tiered KV Store',13,600,'cache')
-    for j,(tier,en,zh) in enumerate(KV_TIERS[1:]):
-        s.text(x+44,y+502+j*20,tier,11,600,'cache')
-        s.text(x+78,y+502+j*20,zh if cn else en,12)
-    s.add('</g>')
+def architecture(content):
+    """Each window groups the three modules owned by one layer."""
+    s = Canvas(446)
+    sea(s, 29)
+    for i, role in enumerate((AGENT, CACHE, CLOUD)):
+        name, level = content.labels[role]
+        x = 17 + i * 286
+        c = COLORS[role]
+        s.rect(x + 4, 21, 268, 357, RULE, 4)
+        s.rect(x, 17, 268, 357, "#fff", 4, f'stroke="{c}" stroke-width="1.5"')
+        s.rect(x + 1, 18, 266, 34, c, 2, 'opacity=".13"')
+        s.text(x + 12, 40, level, 12, c, 600, font=MONO)
+        for k in range(3):
+            s.rect(x + 221 + k * 13, 31, 7, 7, c, extra=fx("blink", 0.53 * k + 0.8 * i))
+        s.title(x + 15, 89, name, 18)
+        sprite(s, role, x + 237, 81, 0.41)
+        s.track(f"M{x + 16} 113V347", c, i * 0.8, 5)
+        for j, (heading, one, two) in enumerate(content.cells[role]):
+            y = 136 + j * 85
+            s.rect(x + 12, y - 10, 8, 8, c)
+            s.text(x + 30, y, heading, 15, c, 650)
+            s.text(x + 30, y + 23, one, 13, INK)
+            s.text(x + 30, y + 43, two, 13, MUTED)
+        if i < 2:
+            s.track(f"M{x + 270} 194h14", c, i * 0.5, 4)
+
+    return s
 
 
-def capabilities(s):
-    cn=s.lang=='cn'
-    names=('AI 智能体','云原生 AI','推理加速') if cn else ('AI Agent','Cloud Native AI','Inference acceleration')
-    subtitles=('Agent Loop · RSI','Prefill / Decode','vLLM KV Connector')
-    details=('任务内循环，经验驱动策略改进。','分离预填充与解码，按需扩缩容。','卸载与加载 KV，复用已有计算。') if cn else ('Task loops. Experience-driven improvement.','Separate prefill and decode. Scale each pool.','Offload and reload KV. Reuse past computation.')
-    for i,(role,draw) in enumerate(zip(('agent','cloud','cache'),(agent_mechanism,cloud_mechanism,cache_mechanism))):
-        x,y,w,h=(24,12+i*596,312,580) if s.mobile else (8+i*296,12,272,580)
-        s.rect(x,y,w,h,'bg','border',14)
-        s.rect(x+20,y+24,24,3,role,radius=1)
-        s.text(x+20,y+60,names[i],18,600,width=w-40)
-        s.text(x+20,y+86,subtitles[i],12,color=role)
-        s.text(x+20,y+118,details[i],13,color='muted',width=w-40,leading=20)
-        draw(s,x+(w-272)/2,y)
+def capabilities(content):
+    s = Canvas(692)
+    sea(s, 22)
+    cn = content.lang == "cn"
+    for role, draw in enumerate((agent_loop, pd_handoff, cache_reuse)):
+        y = 16 + role * 213
+        name = content.labels[role][0]
+        topic, summary = content.capabilities[role]
+        c = COLORS[role]
+        if role:
+            s.path(f"M19 {y - 5}H860", RULE)
+        sprite(s, role, 68, y + 52, 0.75)
+        for j in range(3):
+            s.track(f"M128 {y + 42 + j * 10}h{78 - j * 14}", c, j * 0.61 + role, 2)
+        s.title(34, y + 113, name, 18.5)
+        s.text(34, y + 138, topic, 14, c, 650)
+        lines = [summary] if cn else re.split(r"(?<=\.) ", summary)
+        for j, line in enumerate(lines):
+            s.text(34, y + 160 + j * 19, line, 13, MUTED)
+        s.rect(265, y + 10, 1, 178, RULE)
+        with s.group(285, y):
+            draw(s, cn)
+    return s
 
 
-def stack_layout(lang, mobile):
-    """One chip layout owns wrapping and figure height for all three categories."""
-    groups=[]
-    y=24
-    for title,role,items in TECH_STACK[lang]:
-        start=24 if mobile else 212
-        xx,yy=start,y+42 if mobile else y
-        chips=[]
-        for item in items:
-            width=max(48,round(sum(12 if ord(c)>255 else 7 for c in item)+24))
-            if xx+width>(336 if mobile else 856):
-                xx=start;yy+=36
-            chips.append((xx,yy,width,item))
-            xx+=width+8
-        groups.append((title,role,y,chips))
-        y=yy+70
-    return groups,y-20
+def tech_rows(items):
+    rows = [[]]
+    used = 0
+    for name in items:
+        width = int(sum(14 if ord(ch) > 255 else 7.5 for ch in name)) + 26
+        if used + width > 613:
+            rows.append([])
+            used = 0
+        rows[-1].append((name, used, width))
+        used += width
+    return rows
 
 
-def stack(s):
-    groups,_=stack_layout(s.lang,s.mobile)
-    for i,(title,role,y,chips) in enumerate(groups):
-        s.dot(24,y+14,role,4)
-        s.text(40,y+19,title,15,600)
-        for xx,yy,width,item in chips:s.chip(xx,yy,width,item,role)
-        s.rect(24,chips[-1][1]+32,s.w-48,12,extra=f'data-wave-role="{role}" data-wave-depth="5" data-wave-amplitude="2"')
+def stack(content):
+    groups = [(name, tech_rows(items)) for name, items in TECH_STACK[content.lang]]
+    heights = [max(98, len(rows) * 35 + 35) for name, rows in groups]
+    s = Canvas(sum(heights) + 16)
+    y = 8
+    for role, ((name, rows), h) in enumerate(zip(groups, heights)):
+        c = COLORS[role]
+        mid = y + h // 2
+        sprite(s, role, 54, mid, 0.48)
+        s.title(89, mid - 4, name, 16, color=c)
+        for i in range(9):
+            s.rect(89 + i * 11, mid + 6, 7, 15, c, extra=fx("meter", i * 0.2 + role * 0.3))
+        if role:
+            s.path(f"M20 {y}H858", RULE)
+        s.path(f"M228 {y + 12}V{y + h - 12}", RULE)
+        for j, row in enumerate(rows):
+            cy = mid + round(35 * (j - (len(rows) - 1) / 2))
+            for k, (label, offset, w) in enumerate(row):
+                x = 245 + offset
+                phase = 3.4 - (k * 0.37 + j * 0.73 + role * 0.59) % 3.4
+                s.rect(x, cy - 14, w - 7, 28, "#fff", 3, f'stroke="{RULE}"')
+                s.rect(x, cy - 14, w - 7, 28, c, 3, 'fill-opacity=".14" ' + fx("blink", phase, 3.4))
+                s.text(x + (w - 7) / 2, cy + 5, label, 13, INK, 500, "middle")
+            s.trace(f"M247 {cy + 16}h{sum(entry[2] for entry in row) - 12}", c, 1.2 * role + j * 0.33, 3.4, 2)
+        y += h
+    return s
 
 
-def exploration_symbol(s,cx,cy,role):
-    """Three domain symbols share a visual scale without suggesting a time sequence."""
-    s.add(f'<g transform="translate({cx} {cy})">')
-    s.add(f'<ellipse cx="0" cy="52" rx="62" ry="8" fill="{s.col(role)}" opacity=".06"/>')
-    if role=='agent':
-        s.add(f'<circle r="40" fill="{s.col("agent-tint")}" stroke="{s.col(role)}" stroke-opacity=".22"/>')
-        s.rect(-18,-14,36,28,'bg','agent',8)
-        s.path('M0 -14V-22','agent',1.5)
-        s.dot(-6,-2,'agent',2);s.dot(6,-2,'agent',2)
-        for i,(x,y) in enumerate(((0,-40),(35,20),(-35,20))):
-            s.add(f'<g class="explore-node" style="animation-delay:{-i*.6}s">')
-            s.add(f'<circle cx="{x}" cy="{y}" r="9" fill="{s.col("bg")}" stroke="{s.col(role)}" stroke-width="1.5"/>')
-            s.dot(x,y,role,3);s.add('</g>')
-    elif role=='cloud':
-        for i,(x,y,label) in enumerate(((-32,-6,'P'),(32,8,'D'))):
-            s.add(f'<g transform="translate({x} {y})"><g class="explore-float" style="animation-delay:{-i*1.2}s">')
-            s.add(f'<path d="M-28 0L0 14 28 0V13L0 27-28 13Z" fill="{s.col(role)}" fill-opacity=".18" stroke="{s.col(role)}" stroke-opacity=".4"/>')
-            s.add(f'<path d="M-28 0L0-14 28 0 0 14Z" fill="{s.col("cloud-tint")}" stroke="{s.col(role)}" stroke-opacity=".7"/>')
-            s.text(0,5,label,14,600,role,'middle');s.add('</g></g>')
-    else:
-        for i in range(4):
-            x=(i-1.5)*6;y=30-i*16
-            s.add(f'<g transform="translate({x} {y})"><g class="explore-float" style="animation-delay:{-i*.45}s">')
-            s.add(f'<path d="M-46 0L0 20 46 0V7L0 27-46 7Z" fill="{s.col(role)}" fill-opacity=".16" stroke="{s.col(role)}" stroke-opacity=".28"/>')
-            s.add(f'<path d="M-46 0L0-20 46 0 0 20Z" fill="{s.col("cache-tint")}" stroke="{s.col(role)}" stroke-opacity=".6"/>')
-            if i==3:s.text(0,5,'KV',14,600,role,'middle')
-            s.add('</g></g>')
-    s.add('</g>')
+def journey(content):
+    s = Canvas(345)
+    sea(s, 35)
+    for i in range(7):
+        puff(s, 40 + i * 130, 26 + (i % 2) * 26, 0.8)
+    for role, focus in enumerate(content.focus):
+        x = 154 + role * 286
+        c = COLORS[role]
+        sprite(s, role, x, 104, 1.34)
+        s.track(f"M{x - 89} 174h178", c, role * 0.58, 3)
+        sparkle(s, x + 83, 94, c, role * 0.7)
+        s.title(x, 211, content.labels[role][0], 19, "middle", c)
+        s.text(x, 238, focus, 14, INK, 600, "middle")
+        s.text(x, 261, content.details[role], 13, MUTED, 500, "middle")
+    return s
 
 
-def journey(s):
-    cn=s.lang=='cn'
-    tracks=[
-        ('AI 智能体' if cn else 'AI Agent',AGENT_DETAIL[s.lang],'agent','编排与自我改进' if cn else 'Orchestration & self-improvement'),
-        ('云原生 AI' if cn else 'Cloud Native AI',CLOUD_DETAIL[s.lang],'cloud','分离部署与资源调度' if cn else 'P/D deployment & scheduling'),
-        ('推理加速' if cn else 'Inference acceleration',INFERENCE_DETAIL[s.lang],'cache','分层卸载与缓存复用' if cn else 'KV offload & cache reuse'),
-    ]
-    for i,(title,detail,role,focus) in enumerate(tracks):
-        x,y,w=(16,12+i*252,328) if s.mobile else (16+i*288,16,272)
-        center=x+w/2
-        s.text(center,y+28,title,18,600,role,'middle')
-        exploration_symbol(s,center,y+(92 if s.mobile else 100),role)
-        s.text(center,y+(164 if s.mobile else 178),focus,13,500,anchor='middle',width=w-24,leading=19)
-        s.text(center,y+(202 if s.mobile else 222),detail,12,color='muted',anchor='middle',width=w-24)
-        s.rect(x,y+(218 if s.mobile else 240),w,22,extra=f'data-wave-role="{role}" data-wave-depth="9" data-wave-amplitude="4"')
+def footer(greeting):
+    s = Canvas(144)
+    s.title(31, 48, greeting, 21)
+    s.text(31, 79, "blog.lei6393.com   ·   leo.stack@outlook.com", 15, MUTED, 500)
+    sea(s, 29)
+    puff(s, 578, 49, 0.91)
+    puff(s, 783, 40, 0.74)
+    return s
 
 
-def footer(s):
-    s.rect(0,0,s.w,s.h,'paper',radius=18,extra='data-wave-role="cloud" data-wave-depth="18"')
-    if s.mobile:
-        used=s.text(24,48,s.copy['footer'],20,500,width=312,leading=30)
-        s.text(24,48+used+24,'blog.lei6393.com',14,color='muted')
-        s.text(24,48+used+52,'leo.stack@outlook.com',14,color='muted')
-    else:
-        s.text(40,48,s.copy['footer'],20,500)
-        s.text(40,84,'blog.lei6393.com · leo.stack@outlook.com',14,color='muted')
-        for i,role in enumerate(('agent','cloud','cache')):s.dot(776+i*24,56,role,4)
-
-
-DRAW=dict(zip(SECTIONS,(atlas,capabilities,stack,journey,footer)))
-HEIGHTS={'atlas':(488,1060),'capabilities':(604,1796),'stack':(320,594),'journey':(300,768),'footer':(116,204)}
-
-
-def adaptive(section,lang):
-    base=ASSETS/f'profile-{section}-{lang}'
-    light=ET.parse(str(base)+'-light-mobile.svg').getroot()
-    dark=ET.parse(str(base)+'-dark-mobile.svg').getroot()
-    root=ET.Element(NS+'svg',dict(light.attrib));root.set('id',f'profile-{section}-{lang}-mobile-static')
-    root.extend(deepcopy(light.find(NS+tag)) for tag in ('title','desc'))
-    defs=ET.SubElement(root,NS+'defs')
-    for theme,original in (('light',light),('dark',dark)):
-        for node in original.find(NS+'defs'):
-            if theme=='dark' and node.tag==NS+'style':continue
-            defs.append(deepcopy(node))
-        group=ET.SubElement(root,NS+'g',{'class':f'theme-{theme}'})
-        for node in original:
-            if node.tag not in (NS+'title',NS+'desc',NS+'defs'):group.append(deepcopy(node))
-    style=ET.SubElement(defs,NS+'style')
-    style.text='.theme-dark{display:none}@media(prefers-color-scheme:dark){.theme-light{display:none}.theme-dark{display:inline}}'
-    Path(str(base)+'-mobile.svg').write_text('<?xml version="1.0" encoding="UTF-8"?>\n'+ET.tostring(root,encoding='unicode')+'\n')
-
-
-def update_readme(lang):
-    path=ROOT/('README_CN.md' if lang=='cn' else 'README.md')
-    source=path.read_text();matches=list(re.finditer(r'<picture>.*?</picture>',source,re.S))
-    assert len(matches)==6
-    for section,match in reversed(list(zip(SECTIONS,matches[1:]))):
-        alt={'footer':COPY[lang]['footer'],'capabilities':CAPABILITY_DESCRIPTION[lang],'atlas':COPY[lang]['outro']}.get(section,TITLES[lang][section])
-        prefix=f'./assets/profile-{section}-{lang}'
-        block=f'''<picture>
-  <source media="(max-width: 767px)" srcset="{prefix}-mobile.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="{prefix}-dark-desktop.svg">
-  <source media="(prefers-color-scheme: light)" srcset="{prefix}-light-desktop.svg">
-  <img src="{prefix}-light-desktop.svg" width="880" alt="{escape(alt,quote=True)}">
-</picture>'''
-        source=source[:match.start()]+block+source[match.end():]
-    paragraphs=iter((COPY[lang]['intro'],COPY[lang]['outro']))
-    source=re.sub(r'<p><sub>.*?</sub></p>',lambda _:f'<p><sub>{next(paragraphs)}</sub></p>',source,flags=re.S)
-    for old,new in [('智能体如何运行','系统架构'),('How my agents run','System architecture'),('成长轨迹','并行探索'),('Journey','Parallel tracks')]:
-        source=source.replace(' '+old+'</h2>',' '+new+'</h2>')
-    path.write_text(source)
+SECTIONS = {
+    "atlas": architecture,
+    "capabilities": capabilities,
+    "stack": stack,
+    "journey": journey,
+}
 
 
 def build():
-    for section,draw in DRAW.items():
-        for lang in ('en','cn'):
-            for theme in ('light','dark'):
-                for mobile in (False,True):
-                    height=stack_layout(lang,mobile)[1] if section=='stack' else HEIGHTS[section][mobile]
-                    s=Figure(section,lang,theme,mobile,height);draw(s)
-                    descriptions={'atlas':COPY[lang]['outro'],'capabilities':CAPABILITY_DESCRIPTION[lang],
-                                  'stack':' · '.join(title for title,_,_ in TECH_STACK[lang]),
-                                  'journey':'AI 智能体、云原生 AI 与推理加速并行推进。' if lang=='cn' else 'Parallel work on AI agents, cloud-native AI and inference acceleration.',
-                                  'footer':COPY[lang]['footer']}
-                    desc=descriptions[section]
-                    result=s.finish(TITLES[lang][section],desc)
-                    root=ET.fromstring(result)
-                    if section=='capabilities':
-                        apply_response_motion(root,section,theme)
-                    add_wave_surfaces(root,theme)
-                    result='<?xml version="1.0" encoding="UTF-8"?>\n'+ET.tostring(root,encoding='unicode')+'\n'
-                    (ASSETS/f"profile-{section}-{lang}-{theme}-{'mobile' if mobile else 'desktop'}.svg").write_text(result)
-            adaptive(section,lang)
-    for lang in ('en','cn'):update_readme(lang)
-    REVIEW.mkdir(parents=True,exist_ok=True)
-    (REVIEW/'README.md').write_text(f'''# 三层架构与核心机制
-
-[中文 README](../../README_CN.md) · [English README](../../README.md)
-
-保留已选定的 01「轨道标识」构图，首屏与核心能力采用加快后的 03「模块响应」动效，主要响应周期为 6 秒；系统架构、首屏面板、能力区和页尾加入浅色波浪。总图分为智能体应用、推理服务、云原生基础设施三层，每层再按职责划分组件；层间箭头表示依赖关系。
-
-- AI 智能体：任务内的 Agent Loop；RSI 按 Recursive Self-Improvement 表达，用“评测 → 改进 → 验证”的循环更新策略与 Skills。这里展示能力方向，不声称已实现无人监督的自我修改系统。
-- 云原生 AI：Kubernetes 内独立部署的 Prefill / Decode 池。Router 分发两类请求，P → D 箭头表示逻辑 KV 交接，具体传输可以是 P2P 或共享存储。
-- 推理加速：vLLM Scheduler 查询命中，Worker 经 KV Connector 加载、卸载 KV；L1 HBM 在引擎内，L2 DRAM、L3 本地 SSD、L4 远端存储位于外部存储侧。Connector 是 Scheduler / Worker 两侧接口角色的合并示意，不是共享进程。图中只表达技术机制，不标注具体缓存项目。
-- 技术栈：全部使用同一种标签样式和换行规则，保留原有技术名称，增加本轮重点。
-- 并行探索：智能体循环、P/D 双实例和四层 KV 堆叠并列呈现，底部波面持续流动；三个方向没有先后顺序，也不使用进度条或阶段终点。
-
-L1–L4 是本图按介质做的层级标记，不是 GPU 硬件缓存编号，也不表示每次请求依次访问四层。图中不添加性能数值。
-
-## 图形预览
-
-![三层架构波浪](architecture.gif)
-![核心能力动效](capabilities.gif)
-![并行探索](parallel-tracks.gif)
-
-## 技术依据
-
-- [UCM Prefix Cache]({UCM_PREFIX_CACHE})：HBM、DRAM、本地 SSD、远端存储四类介质。
-- [UCM Pipeline Store](https://ucm.readthedocs.io/en/latest/user-guide/prefix-cache/pipeline_store.html)：Cache / Posix 的分层存储与转移。
-- [UCM 分布式 PD](https://ucm.readthedocs.io/en/latest/user-guide/pd-disaggregation/distributed_pd.html) 与 [集中式 PD](https://ucm.readthedocs.io/en/latest/user-guide/pd-disaggregation/centralized_pd.html)：区分直接交接和经共享存储交接。
-- [vLLM Disaggregated Prefill](https://docs.vllm.ai/en/latest/features/disagg_prefill/) 与 [KVConnectorBase_V1](https://docs.vllm.ai/en/stable/api/vllm/distributed/kv_transfer/kv_connector/v1/base/)：独立 P/D 实例与 Connector 的加载、保存回调。
-- 本地 UCM 参考版本：`01fddafa`，`ucm/integration/vllm/ucm_connector.py`。
-
-## 再生成
-
-运行 `python3 scripts/render-profile-sections.py` 更新正文 SVG 和根目录 README。首屏文案共用 `scripts/profile_content.py`，使用轨道生成脚本更新。最终 README 以真实图片加载自包含 SVG；手机选择独立窄屏画布，浅色／深色跟随图片父级主题，减少动态效果时关闭动画。
-''')
-    print('Rendered five bilingual, theme-aware README sections; updated the root READMEs.')
+    # Embed a compressed copy so the SVG also renders when used as a Markdown image.
+    scene = check_output(["cwebp", "-quiet", "-q", "94", ASSETS / "scene.png", "-o", "-"])
+    encoded = b64encode(scene).decode("ascii")
+    for lang, filename in (("en", "README.md"), ("cn", "README_CN.md")):
+        content = Profile(lang)
+        doc = (ROOT / filename).read_text()
+        descriptions = {
+            section: text
+            for text, section in re.findall(rf"!\[([^\]]+)\]\(\./assets/([a-z]+)-{lang}\.svg\)", doc)
+        }
+        figures = {"hero": cover(content, encoded)}
+        figures.update({section: draw(content) for section, draw in SECTIONS.items()})
+        figures["footer"] = footer(descriptions["footer"])
+        for section, svg in figures.items():
+            title = "Leo" if section == "hero" else TITLES[lang][section]
+            svg.save(ASSETS / f"{section}-{lang}.svg", title, descriptions[section])
 
 
-if __name__=='__main__':build()
+if __name__ == "__main__":
+    build()

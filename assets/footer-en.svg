@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="144" viewBox="0 0 880 144" role="img" aria-labelledby="title desc">
+<title id="title">Get in touch</title><desc id="desc">Happy to talk tech and build together.</desc>
+<defs><style>/* Keep stepped motion on the same clock. Finer increments for long routes. */
+.run { stroke-dashoffset: 9; animation: run 2.8s steps(var(--frames,56)) infinite }
+@keyframes run { to { stroke-dashoffset: -103 } }
+.blink { animation: blink 2.4s steps(var(--frames,12)) infinite }
+@keyframes blink { 0%, 100% { opacity: .18 } 50% { opacity: 1 } }
+.jump { animation: jump 2.4s steps(6) infinite }
+@keyframes jump { 0%,100% { transform:translateY(4px) } 50% { transform:translateY(-6px) } }
+.meter { transform-box:fill-box; transform-origin:bottom; animation:meter 1.6s steps(4) infinite }
+@keyframes meter { 0%,100% { transform:scaleY(.26) } 25% { transform:scaleY(.87) }
+  50% { transform:scaleY(.45) } 75% { transform:scaleY(1) } }
+.breeze { animation:breeze 12s steps(80) infinite alternate }
+@keyframes breeze { from { transform:translateX(-24px) } to { transform:translateX(24px) } }
+.sail { animation:sail 18s steps(200) infinite alternate }
+@keyframes sail { from { transform:translateX(-86px) } to { transform:translateX(98px) } }
+.radar { transform-box:fill-box; transform-origin:center; animation:radar 2.6s steps(26) infinite }
+@keyframes radar { 0% { transform:scale(.28); opacity:.9 } 100% { transform:scale(1.25); opacity:0 } }
+/* One pulse per transfer in a six-second loop. The arrows are always present. */
+.transmit { opacity:0; stroke-dasharray:22 102; animation:transmit 6s steps(20) infinite }
+@keyframes transmit { 0% { stroke-dashoffset:22; opacity:1 }
+  16.6667%,100% { stroke-dashoffset:-100; opacity:0 } }
+.response { opacity:0; animation:response 6s steps(6) infinite }
+@keyframes response { 0%,25%,100% { opacity:0 } 5%,15% { opacity:1 } }
+@media (prefers-reduced-motion: reduce), print {
+  * { animation:none !important }
+  .run, .radar, .transmit, .response { display:none }
+}
+</style></defs>
+<rect x="0" y="0" width="880" height="144" rx="0" fill="#f2faff" />
+<text x="31" y="48" fill="#153956" font-size="21" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="700" text-anchor="start">Happy to talk tech and build together.</text>
+<text x="31" y="79" fill="#415d76" font-size="15" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="500" text-anchor="start">blog.lei6393.com   ·   leo.stack@outlook.com</text>
+<rect x="0" y="115" width="880" height="29" rx="0" fill="#c8efff" />
+<rect x="0" y="122" width="880" height="22" rx="0" fill="#a1e5f8" />
+<rect x="0" y="124" width="9" height="3" rx="0" fill="#eefeff" />
+<rect x="90" y="124" width="20" height="3" rx="0" fill="#eefeff" />
+<rect x="180" y="124" width="31" height="3" rx="0" fill="#eefeff" />
+<rect x="270" y="124" width="42" height="3" rx="0" fill="#eefeff" />
+<rect x="360" y="124" width="13" height="3" rx="0" fill="#eefeff" />
+<rect x="450" y="124" width="24" height="3" rx="0" fill="#eefeff" />
+<rect x="540" y="124" width="35" height="3" rx="0" fill="#eefeff" />
+<rect x="630" y="124" width="46" height="3" rx="0" fill="#eefeff" />
+<rect x="720" y="124" width="17" height="3" rx="0" fill="#eefeff" />
+<rect x="810" y="124" width="28" height="3" rx="0" fill="#eefeff" />
+<path d="M0 126H880" stroke="white" fill="none" stroke-width="2" stroke-dasharray="6 106" class="run" style="animation-duration:7s;--frames:140;animation-delay:-0s" pathLength="100" stroke-linecap="round"/>
+<rect x="0" y="129" width="880" height="15" rx="0" fill="#6cd0ee" />
+<rect x="19" y="131" width="9" height="3" rx="0" fill="#eefeff" />
+<rect x="109" y="131" width="20" height="3" rx="0" fill="#eefeff" />
+<rect x="199" y="131" width="31" height="3" rx="0" fill="#eefeff" />
+<rect x="289" y="131" width="42" height="3" rx="0" fill="#eefeff" />
+<rect x="379" y="131" width="13" height="3" rx="0" fill="#eefeff" />
+<rect x="469" y="131" width="24" height="3" rx="0" fill="#eefeff" />
+<rect x="559" y="131" width="35" height="3" rx="0" fill="#eefeff" />
+<rect x="649" y="131" width="46" height="3" rx="0" fill="#eefeff" />
+<rect x="739" y="131" width="17" height="3" rx="0" fill="#eefeff" />
+<rect x="829" y="131" width="28" height="3" rx="0" fill="#eefeff" />
+<path d="M0 133H880" stroke="white" fill="none" stroke-width="2" stroke-dasharray="6 106" class="run" style="animation-duration:7s;--frames:140;animation-delay:-1.8s" pathLength="100" stroke-linecap="round"/>
+<rect x="0" y="136" width="880" height="8" rx="0" fill="#3ba9db" />
+<rect x="0" y="138" width="9" height="3" rx="0" fill="#eefeff" />
+<rect x="90" y="138" width="20" height="3" rx="0" fill="#eefeff" />
+<rect x="180" y="138" width="31" height="3" rx="0" fill="#eefeff" />
+<rect x="270" y="138" width="42" height="3" rx="0" fill="#eefeff" />
+<rect x="360" y="138" width="13" height="3" rx="0" fill="#eefeff" />
+<rect x="450" y="138" width="24" height="3" rx="0" fill="#eefeff" />
+<rect x="540" y="138" width="35" height="3" rx="0" fill="#eefeff" />
+<rect x="630" y="138" width="46" height="3" rx="0" fill="#eefeff" />
+<rect x="720" y="138" width="17" height="3" rx="0" fill="#eefeff" />
+<rect x="810" y="138" width="28" height="3" rx="0" fill="#eefeff" />
+<path d="M0 140H880" stroke="white" fill="none" stroke-width="2" stroke-dasharray="6 106" class="run" style="animation-duration:7s;--frames:140;animation-delay:-3.6s" pathLength="100" stroke-linecap="round"/>
+<g transform="translate(700 119) scale(1)" >
+<g transform="translate(0 0) scale(1)" class="sail" style="animation-delay:-0s">
+<path d="M-22 -1H22L13 8H-14Z" fill="#f58458" stroke="#315478" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M0 -2V-38L-17 -6H0M5 -29L17 -7H5Z" fill="white" stroke="#315478" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+</g>
+<g transform="translate(578 49) scale(0.91)" >
+<g transform="translate(0 0) scale(1)" class="breeze" style="animation-delay:-4s">
+<path d="M-48 0V-6H-36V-14H-17V-24H7V-20H14V-11H31V-5H46V0Z" fill="#fff" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="-37" y="0" width="54" height="3" rx="0" fill="#b8e1ef" />
+</g>
+</g>
+<g transform="translate(783 40) scale(0.74)" >
+<g transform="translate(0 0) scale(1)" class="breeze" style="animation-delay:-6s">
+<path d="M-48 0V-6H-36V-14H-17V-24H7V-20H14V-11H31V-5H46V0Z" fill="#fff" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="-37" y="0" width="54" height="3" rx="0" fill="#b8e1ef" />
+</g>
+</g>
+</svg>

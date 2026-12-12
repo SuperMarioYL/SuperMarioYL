@@ -1,0 +1,236 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="446" viewBox="0 0 880 446" role="img" aria-labelledby="title desc">
+<title id="title">系统架构</title><desc id="desc">智能体层通过推理服务调用模型，推理层通过 KV Connector 卸载与复用 KV Cache；云原生层负责入口路由、P/D 工作负载和计算资源。</desc>
+<defs><style>/* Keep stepped motion on the same clock. Finer increments for long routes. */
+.run { stroke-dashoffset: 9; animation: run 2.8s steps(var(--frames,56)) infinite }
+@keyframes run { to { stroke-dashoffset: -103 } }
+.blink { animation: blink 2.4s steps(var(--frames,12)) infinite }
+@keyframes blink { 0%, 100% { opacity: .18 } 50% { opacity: 1 } }
+.jump { animation: jump 2.4s steps(6) infinite }
+@keyframes jump { 0%,100% { transform:translateY(4px) } 50% { transform:translateY(-6px) } }
+.meter { transform-box:fill-box; transform-origin:bottom; animation:meter 1.6s steps(4) infinite }
+@keyframes meter { 0%,100% { transform:scaleY(.26) } 25% { transform:scaleY(.87) }
+  50% { transform:scaleY(.45) } 75% { transform:scaleY(1) } }
+.breeze { animation:breeze 12s steps(80) infinite alternate }
+@keyframes breeze { from { transform:translateX(-24px) } to { transform:translateX(24px) } }
+.sail { animation:sail 18s steps(200) infinite alternate }
+@keyframes sail { from { transform:translateX(-86px) } to { transform:translateX(98px) } }
+.radar { transform-box:fill-box; transform-origin:center; animation:radar 2.6s steps(26) infinite }
+@keyframes radar { 0% { transform:scale(.28); opacity:.9 } 100% { transform:scale(1.25); opacity:0 } }
+/* One pulse per transfer in a six-second loop. The arrows are always present. */
+.transmit { opacity:0; stroke-dasharray:22 102; animation:transmit 6s steps(20) infinite }
+@keyframes transmit { 0% { stroke-dashoffset:22; opacity:1 }
+  16.6667%,100% { stroke-dashoffset:-100; opacity:0 } }
+.response { opacity:0; animation:response 6s steps(6) infinite }
+@keyframes response { 0%,25%,100% { opacity:0 } 5%,15% { opacity:1 } }
+@media (prefers-reduced-motion: reduce), print {
+  * { animation:none !important }
+  .run, .radar, .transmit, .response { display:none }
+}
+</style></defs>
+<rect x="0" y="0" width="880" height="446" rx="0" fill="#f2faff" />
+<rect x="0" y="417" width="880" height="29" rx="0" fill="#c8efff" />
+<rect x="0" y="424" width="880" height="22" rx="0" fill="#a1e5f8" />
+<rect x="0" y="426" width="9" height="3" rx="0" fill="#eefeff" />
+<rect x="90" y="426" width="20" height="3" rx="0" fill="#eefeff" />
+<rect x="180" y="426" width="31" height="3" rx="0" fill="#eefeff" />
+<rect x="270" y="426" width="42" height="3" rx="0" fill="#eefeff" />
+<rect x="360" y="426" width="13" height="3" rx="0" fill="#eefeff" />
+<rect x="450" y="426" width="24" height="3" rx="0" fill="#eefeff" />
+<rect x="540" y="426" width="35" height="3" rx="0" fill="#eefeff" />
+<rect x="630" y="426" width="46" height="3" rx="0" fill="#eefeff" />
+<rect x="720" y="426" width="17" height="3" rx="0" fill="#eefeff" />
+<rect x="810" y="426" width="28" height="3" rx="0" fill="#eefeff" />
+<path d="M0 428H880" stroke="white" fill="none" stroke-width="2" stroke-dasharray="6 106" class="run" style="animation-duration:7s;--frames:140;animation-delay:-0s" pathLength="100" stroke-linecap="round"/>
+<rect x="0" y="431" width="880" height="15" rx="0" fill="#6cd0ee" />
+<rect x="19" y="433" width="9" height="3" rx="0" fill="#eefeff" />
+<rect x="109" y="433" width="20" height="3" rx="0" fill="#eefeff" />
+<rect x="199" y="433" width="31" height="3" rx="0" fill="#eefeff" />
+<rect x="289" y="433" width="42" height="3" rx="0" fill="#eefeff" />
+<rect x="379" y="433" width="13" height="3" rx="0" fill="#eefeff" />
+<rect x="469" y="433" width="24" height="3" rx="0" fill="#eefeff" />
+<rect x="559" y="433" width="35" height="3" rx="0" fill="#eefeff" />
+<rect x="649" y="433" width="46" height="3" rx="0" fill="#eefeff" />
+<rect x="739" y="433" width="17" height="3" rx="0" fill="#eefeff" />
+<rect x="829" y="433" width="28" height="3" rx="0" fill="#eefeff" />
+<path d="M0 435H880" stroke="white" fill="none" stroke-width="2" stroke-dasharray="6 106" class="run" style="animation-duration:7s;--frames:140;animation-delay:-1.8s" pathLength="100" stroke-linecap="round"/>
+<rect x="0" y="438" width="880" height="8" rx="0" fill="#3ba9db" />
+<rect x="0" y="440" width="9" height="3" rx="0" fill="#eefeff" />
+<rect x="90" y="440" width="20" height="3" rx="0" fill="#eefeff" />
+<rect x="180" y="440" width="31" height="3" rx="0" fill="#eefeff" />
+<rect x="270" y="440" width="42" height="3" rx="0" fill="#eefeff" />
+<rect x="360" y="440" width="13" height="3" rx="0" fill="#eefeff" />
+<rect x="450" y="440" width="24" height="3" rx="0" fill="#eefeff" />
+<rect x="540" y="440" width="35" height="3" rx="0" fill="#eefeff" />
+<rect x="630" y="440" width="46" height="3" rx="0" fill="#eefeff" />
+<rect x="720" y="440" width="17" height="3" rx="0" fill="#eefeff" />
+<rect x="810" y="440" width="28" height="3" rx="0" fill="#eefeff" />
+<path d="M0 442H880" stroke="white" fill="none" stroke-width="2" stroke-dasharray="6 106" class="run" style="animation-duration:7s;--frames:140;animation-delay:-3.6s" pathLength="100" stroke-linecap="round"/>
+<g transform="translate(700 421) scale(1)" >
+<g transform="translate(0 0) scale(1)" class="sail" style="animation-delay:-0s">
+<path d="M-22 -1H22L13 8H-14Z" fill="#f58458" stroke="#315478" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M0 -2V-38L-17 -6H0M5 -29L17 -7H5Z" fill="white" stroke="#315478" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+</g>
+<rect x="21" y="21" width="268" height="357" rx="4" fill="#badcef" />
+<rect x="17" y="17" width="268" height="357" rx="4" fill="#fff" stroke="#7245bf" stroke-width="1.5"/>
+<rect x="18" y="18" width="266" height="34" rx="2" fill="#7245bf" opacity=".13"/>
+<text x="29" y="40" fill="#7245bf" font-size="12" font-family="Menlo,Consolas,'PingFang SC',monospace" font-weight="600" text-anchor="start">应用层</text>
+<rect x="238" y="31" width="7" height="7" rx="0" fill="#7245bf" class="blink" style="animation-delay:-0s"/>
+<rect x="251" y="31" width="7" height="7" rx="0" fill="#7245bf" class="blink" style="animation-delay:-0.55s"/>
+<rect x="264" y="31" width="7" height="7" rx="0" fill="#7245bf" class="blink" style="animation-delay:-1.05s"/>
+<text x="32" y="89" fill="#153956" font-size="18" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="700" text-anchor="start">AI 智能体</text>
+<g transform="translate(254 81) scale(0.41)" >
+<g transform="translate(0 0) scale(1)" class="jump" style="animation-delay:-0s">
+<path d="M0 -23V-38" fill="none" stroke="#533c89" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="-5" y="-43" width="10" height="10" rx="2" fill="#533c89" />
+<rect x="-3" y="-42" width="6" height="6" rx="0" fill="#ffad62" class="blink" style="animation-duration:2s;--frames:10;animation-delay:-0s"/>
+<rect x="-45" y="-13" width="13" height="25" rx="3" fill="#533c89" />
+<rect x="-42" y="-10" width="7" height="16" rx="0" fill="#af91ff" />
+<rect x="32" y="-13" width="13" height="25" rx="3" fill="#533c89" />
+<rect x="35" y="-10" width="7" height="16" rx="0" fill="#af91ff" />
+<path d="M-35 -15H-29V-22H-21V-25H21V-22H29V-15H35V14H28V20H18V25H-18V20H-28V14H-35Z" fill="white" stroke="#533c89" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-32 8H32V12H26V18H16V23H-16V18H-26V12H-32Z" fill="#b4abff" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="-25" y="-14" width="50" height="29" rx="8" fill="#533c89" />
+<rect x="-13" y="-7" width="6" height="13" rx="2" fill="#96f3ff" class="blink" style="animation-duration:2s;--frames:10;animation-delay:-0s"/>
+<rect x="-24" y="24" width="12" height="6" rx="1" fill="#533c89" />
+<rect x="-22" y="31" width="8" height="10" rx="0" fill="#fb9e4f" class="meter" style="animation-delay:0.2s"/>
+<rect x="7" y="-7" width="6" height="13" rx="2" fill="#96f3ff" class="blink" style="animation-duration:2s;--frames:10;animation-delay:-0s"/>
+<rect x="12" y="24" width="12" height="6" rx="1" fill="#533c89" />
+<rect x="14" y="31" width="8" height="10" rx="0" fill="#fb9e4f" class="meter" style="animation-delay:-0.2s"/>
+<rect x="-4" y="5" width="8" height="2" rx="0" fill="#fbcbde" />
+</g>
+</g>
+<path d="M33 113V347" fill="none" stroke="#7245bf" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" opacity=".32"/>
+<path d="M33 113V347" stroke="#7245bf" fill="none" stroke-width="5" stroke-dasharray="9 103" class="run" style="animation-duration:2.8s;--frames:56;animation-delay:-0s" pathLength="100" stroke-linecap="round"/>
+<rect x="29" y="126" width="8" height="8" rx="0" fill="#7245bf" />
+<text x="47" y="136" fill="#7245bf" font-size="15" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="650" text-anchor="start">智能体运行</text>
+<text x="47" y="159" fill="#153956" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">Agent Loop · Multi-agent</text>
+<text x="47" y="179" fill="#415d76" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">规划 · 护栏 · 反思</text>
+<rect x="29" y="211" width="8" height="8" rx="0" fill="#7245bf" />
+<text x="47" y="221" fill="#7245bf" font-size="15" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="650" text-anchor="start">工具与上下文</text>
+<text x="47" y="244" fill="#153956" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">MCP · Skills</text>
+<text x="47" y="264" fill="#415d76" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">Memory · RAG · GraphRAG</text>
+<rect x="29" y="296" width="8" height="8" rx="0" fill="#7245bf" />
+<text x="47" y="306" fill="#7245bf" font-size="15" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="650" text-anchor="start">评测与自改进</text>
+<text x="47" y="329" fill="#153956" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">Eval · Observability</text>
+<text x="47" y="349" fill="#415d76" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">RSI · 策略 / Skills</text>
+<path d="M287 194h14" fill="none" stroke="#7245bf" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" opacity=".32"/>
+<path d="M287 194h14" stroke="#7245bf" fill="none" stroke-width="4" stroke-dasharray="9 103" class="run" style="animation-duration:2.8s;--frames:56;animation-delay:-0s" pathLength="100" stroke-linecap="round"/>
+<rect x="307" y="21" width="268" height="357" rx="4" fill="#badcef" />
+<rect x="303" y="17" width="268" height="357" rx="4" fill="#fff" stroke="#007b70" stroke-width="1.5"/>
+<rect x="304" y="18" width="266" height="34" rx="2" fill="#007b70" opacity=".13"/>
+<text x="315" y="40" fill="#007b70" font-size="12" font-family="Menlo,Consolas,'PingFang SC',monospace" font-weight="600" text-anchor="start">推理层</text>
+<rect x="524" y="31" width="7" height="7" rx="0" fill="#007b70" class="blink" style="animation-delay:-0.8s"/>
+<rect x="537" y="31" width="7" height="7" rx="0" fill="#007b70" class="blink" style="animation-delay:-1.35s"/>
+<rect x="550" y="31" width="7" height="7" rx="0" fill="#007b70" class="blink" style="animation-delay:-1.85s"/>
+<text x="318" y="89" fill="#153956" font-size="18" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="700" text-anchor="start">推理加速</text>
+<g transform="translate(540 81) scale(0.41)" >
+<g transform="translate(0 24) scale(1)" >
+<g transform="translate(0 0) scale(1)" class="jump" style="animation-delay:-0s">
+<path d="M-48 0L0 -14 48 0 0 14Z" fill="#99f3ce" stroke="#08695c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-48 0V7L0 21 48 7V0L0 14Z" fill="#36b79a" stroke="#08695c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-48 0L0 14 48 0" stroke="white" fill="none" stroke-width="4" stroke-dasharray="18 94" class="run" style="animation-duration:2.1s;--frames:42;animation-delay:-0s" pathLength="100" stroke-linecap="round"/>
+<rect x="-20" y="-1" width="7" height="3" rx="0" fill="#4bceb0" />
+<rect x="-4" y="-1" width="7" height="3" rx="0" fill="#4bceb0" />
+<rect x="12" y="-1" width="7" height="3" rx="0" fill="#4bceb0" />
+</g>
+</g>
+<g transform="translate(0 7) scale(1)" >
+<g transform="translate(0 0) scale(1)" class="jump" style="animation-delay:-0.35s">
+<path d="M-48 0L0 -14 48 0 0 14Z" fill="#99f3ce" stroke="#08695c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-48 0V7L0 21 48 7V0L0 14Z" fill="#36b79a" stroke="#08695c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-48 0L0 14 48 0" stroke="white" fill="none" stroke-width="4" stroke-dasharray="18 94" class="run" style="animation-duration:2.1s;--frames:42;animation-delay:-0.45s" pathLength="100" stroke-linecap="round"/>
+<rect x="-20" y="-1" width="7" height="3" rx="0" fill="#4bceb0" />
+<rect x="-4" y="-1" width="7" height="3" rx="0" fill="#4bceb0" />
+<rect x="12" y="-1" width="7" height="3" rx="0" fill="#4bceb0" />
+</g>
+</g>
+<g transform="translate(0 -10) scale(1)" >
+<g transform="translate(0 0) scale(1)" class="jump" style="animation-delay:-0.7s">
+<path d="M-48 0L0 -14 48 0 0 14Z" fill="#99f3ce" stroke="#08695c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-48 0V7L0 21 48 7V0L0 14Z" fill="#36b79a" stroke="#08695c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-48 0L0 14 48 0" stroke="white" fill="none" stroke-width="4" stroke-dasharray="18 94" class="run" style="animation-duration:2.1s;--frames:42;animation-delay:-0.9s" pathLength="100" stroke-linecap="round"/>
+<rect x="-20" y="-1" width="7" height="3" rx="0" fill="#4bceb0" />
+<rect x="-4" y="-1" width="7" height="3" rx="0" fill="#4bceb0" />
+<rect x="12" y="-1" width="7" height="3" rx="0" fill="#4bceb0" />
+</g>
+</g>
+<g transform="translate(0 -27) scale(1)" >
+<g transform="translate(0 0) scale(1)" class="jump" style="animation-delay:-1.05s">
+<path d="M-48 0L0 -14 48 0 0 14Z" fill="#99f3ce" stroke="#08695c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-48 0V7L0 21 48 7V0L0 14Z" fill="#36b79a" stroke="#08695c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-48 0L0 14 48 0" stroke="white" fill="none" stroke-width="4" stroke-dasharray="18 94" class="run" style="animation-duration:2.1s;--frames:42;animation-delay:-1.35s" pathLength="100" stroke-linecap="round"/>
+<rect x="-20" y="-1" width="7" height="3" rx="0" fill="#4bceb0" />
+<rect x="-4" y="-1" width="7" height="3" rx="0" fill="#4bceb0" />
+<rect x="12" y="-1" width="7" height="3" rx="0" fill="#4bceb0" />
+</g>
+</g>
+</g>
+<path d="M319 113V347" fill="none" stroke="#007b70" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" opacity=".32"/>
+<path d="M319 113V347" stroke="#007b70" fill="none" stroke-width="5" stroke-dasharray="9 103" class="run" style="animation-duration:2.8s;--frames:56;animation-delay:-0.8s" pathLength="100" stroke-linecap="round"/>
+<rect x="315" y="126" width="8" height="8" rx="0" fill="#007b70" />
+<text x="333" y="136" fill="#007b70" font-size="15" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="650" text-anchor="start">推理引擎</text>
+<text x="333" y="159" fill="#153956" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">vLLM / SGLang</text>
+<text x="333" y="179" fill="#415d76" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">Scheduler · Model execution</text>
+<rect x="315" y="211" width="8" height="8" rx="0" fill="#007b70" />
+<text x="333" y="221" fill="#007b70" font-size="15" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="650" text-anchor="start">KV 接入</text>
+<text x="333" y="244" fill="#153956" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">vLLM KV Connector</text>
+<text x="333" y="264" fill="#415d76" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">命中查询 · 加载 · 卸载</text>
+<rect x="315" y="296" width="8" height="8" rx="0" fill="#007b70" />
+<text x="333" y="306" fill="#007b70" font-size="15" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="650" text-anchor="start">分层缓存</text>
+<text x="333" y="329" fill="#153956" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">Prefix Cache · KV Offload</text>
+<text x="333" y="349" fill="#415d76" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">HBM · DRAM · SSD · Remote</text>
+<path d="M573 194h14" fill="none" stroke="#007b70" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" opacity=".32"/>
+<path d="M573 194h14" stroke="#007b70" fill="none" stroke-width="4" stroke-dasharray="9 103" class="run" style="animation-duration:2.8s;--frames:56;animation-delay:-0.5s" pathLength="100" stroke-linecap="round"/>
+<rect x="593" y="21" width="268" height="357" rx="4" fill="#badcef" />
+<rect x="589" y="17" width="268" height="357" rx="4" fill="#fff" stroke="#1069ae" stroke-width="1.5"/>
+<rect x="590" y="18" width="266" height="34" rx="2" fill="#1069ae" opacity=".13"/>
+<text x="601" y="40" fill="#1069ae" font-size="12" font-family="Menlo,Consolas,'PingFang SC',monospace" font-weight="600" text-anchor="start">基础设施层</text>
+<rect x="810" y="31" width="7" height="7" rx="0" fill="#1069ae" class="blink" style="animation-delay:-1.6s"/>
+<rect x="823" y="31" width="7" height="7" rx="0" fill="#1069ae" class="blink" style="animation-delay:-2.15s"/>
+<rect x="836" y="31" width="7" height="7" rx="0" fill="#1069ae" class="blink" style="animation-delay:-2.65s"/>
+<text x="604" y="89" fill="#153956" font-size="18" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="700" text-anchor="start">云原生 AI</text>
+<g transform="translate(826 81) scale(0.41)" >
+<g transform="translate(0 0) scale(1)" class="jump" style="animation-delay:-1s">
+<path d="M-43 -10V-26H-35V-32H-19V-40H-13V-45H10V-39H17V-32H27V-26H38V-20H43V-10Z" fill="#85d8ff" stroke="#2860a6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-27 -26H-13V-35H3" fill="none" stroke="white" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-37 -14H37" fill="none" stroke="#4aa5ea" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M-26 -9V11" fill="none" stroke="#216ac6" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" opacity=".32"/>
+<path d="M-26 -9V11" stroke="#216ac6" fill="none" stroke-width="4" stroke-dasharray="9 103" class="run" style="animation-duration:2.8s;--frames:56;animation-delay:-2s" pathLength="100" stroke-linecap="round"/>
+<rect x="-46" y="8" width="40" height="10" rx="0" fill="#e3f5ff" stroke="#125481" stroke-width="2"/>
+<rect x="-42" y="11" width="15" height="4" rx="0" fill="#5d95c6" />
+<rect x="-17" y="10" width="6" height="6" rx="0" fill="#04ac89" class="blink" style="animation-delay:1.65s"/>
+<rect x="-46" y="19" width="40" height="10" rx="0" fill="#e3f5ff" stroke="#125481" stroke-width="2"/>
+<rect x="-42" y="22" width="15" height="4" rx="0" fill="#5d95c6" />
+<rect x="-17" y="21" width="6" height="6" rx="0" fill="#04ac89" class="blink" style="animation-delay:1.1s"/>
+<rect x="-46" y="30" width="40" height="10" rx="0" fill="#e3f5ff" stroke="#125481" stroke-width="2"/>
+<rect x="-42" y="33" width="15" height="4" rx="0" fill="#5d95c6" />
+<rect x="-17" y="32" width="6" height="6" rx="0" fill="#04ac89" class="blink" style="animation-delay:0.55s"/>
+<path d="M25 -9V11" fill="none" stroke="#216ac6" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" opacity=".32"/>
+<path d="M25 -9V11" stroke="#216ac6" fill="none" stroke-width="4" stroke-dasharray="9 103" class="run" style="animation-duration:2.8s;--frames:56;animation-delay:-2s" pathLength="100" stroke-linecap="round"/>
+<rect x="5" y="8" width="40" height="10" rx="0" fill="#e3f5ff" stroke="#125481" stroke-width="2"/>
+<rect x="9" y="11" width="15" height="4" rx="0" fill="#5d95c6" />
+<rect x="34" y="10" width="6" height="6" rx="0" fill="#04ac89" class="blink" style="animation-delay:-0.2s"/>
+<rect x="5" y="19" width="40" height="10" rx="0" fill="#e3f5ff" stroke="#125481" stroke-width="2"/>
+<rect x="9" y="22" width="15" height="4" rx="0" fill="#5d95c6" />
+<rect x="34" y="21" width="6" height="6" rx="0" fill="#04ac89" class="blink" style="animation-delay:-0.75s"/>
+<rect x="5" y="30" width="40" height="10" rx="0" fill="#e3f5ff" stroke="#125481" stroke-width="2"/>
+<rect x="9" y="33" width="15" height="4" rx="0" fill="#5d95c6" />
+<rect x="34" y="32" width="6" height="6" rx="0" fill="#04ac89" class="blink" style="animation-delay:-1.3s"/>
+</g>
+<path d="M605 113V347" fill="none" stroke="#1069ae" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" opacity=".32"/>
+<path d="M605 113V347" stroke="#1069ae" fill="none" stroke-width="5" stroke-dasharray="9 103" class="run" style="animation-duration:2.8s;--frames:56;animation-delay:-1.6s" pathLength="100" stroke-linecap="round"/>
+<rect x="601" y="126" width="8" height="8" rx="0" fill="#1069ae" />
+<text x="619" y="136" fill="#1069ae" font-size="15" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="650" text-anchor="start">入口与路由</text>
+<text x="619" y="159" fill="#153956" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">Gateway · Router</text>
+<text x="619" y="179" fill="#415d76" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">多租户服务</text>
+<rect x="601" y="211" width="8" height="8" rx="0" fill="#1069ae" />
+<text x="619" y="221" fill="#1069ae" font-size="15" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="650" text-anchor="start">PD 工作负载</text>
+<text x="619" y="244" fill="#153956" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">Prefill pool · Decode pool</text>
+<text x="619" y="264" fill="#415d76" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">独立部署与扩缩容</text>
+<rect x="601" y="296" width="8" height="8" rx="0" fill="#1069ae" />
+<text x="619" y="306" fill="#1069ae" font-size="15" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="650" text-anchor="start">计算与存储</text>
+<text x="619" y="329" fill="#153956" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">Kubernetes · GPU scheduling</text>
+<text x="619" y="349" fill="#415d76" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif" font-weight="400" text-anchor="start">Storage · Networking</text>
+</svg>

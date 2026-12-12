@@ -2,48 +2,165 @@
 
 # Media order follows UCM's Prefix Cache guide. L1–L4 are explanatory labels for
 # this profile, not UCM enum values or a mandatory four-hop transfer pipeline.
-UCM_PREFIX_CACHE = "https://ucm.readthedocs.io/en/latest/user-guide/prefix-cache/index.html"
 KV_TIERS = (
     ("L1", "HBM", "HBM"),
     ("L2", "DRAM", "DRAM"),
     ("L3", "Local SSD", "本地 SSD"),
     ("L4", "Remote storage", "远端存储"),
 )
-INFERENCE_DETAIL = {
-    "en": "KV Cache · L1–L4",
-    "cn": "KV Cache · L1–L4 分层",
-}
-AGENT_DETAIL = {"en": "Agent Loop · RSI · MCP", "cn": "Agent Loop · RSI · MCP"}
-CLOUD_DETAIL = {"en": "Kubernetes · P/D deployment", "cn": "Kubernetes · PD 分离部署"}
-COPY = {
+TITLES = {
     "en": {
-        "intro": "I work across AI agents, cloud-native AI and inference acceleration: Agent Loop / RSI, disaggregated P/D deployments, and tiered KV cache reuse.",
-        "outro": "The agent layer uses model services; the inference layer connects engines to tiered storage for KV cache reuse; the cloud-native layer provides routing, P/D deployment and compute resources.",
-        "footer": "Happy to talk tech and build together.",
+        "atlas": "System architecture",
+        "capabilities": "Capabilities",
+        "stack": "Tech stack",
+        "journey": "Parallel tracks",
+        "footer": "Get in touch",
     },
     "cn": {
-        "intro": "我同时在 AI 智能体、云原生 AI 和推理加速三个方向做研究与工程实践，关注 Agent Loop / RSI、PD 分离部署，以及 KV Cache 分层复用。",
-        "outro": "智能体层通过推理服务调用模型，推理层通过 KV Connector 卸载与复用 KV Cache；云原生层负责入口路由、P/D 工作负载和计算资源。",
-        "footer": "欢迎交流技术，也欢迎一起做项目。",
+        "atlas": "系统架构",
+        "capabilities": "核心能力",
+        "stack": "技术栈",
+        "journey": "并行探索",
+        "footer": "欢迎交流",
     },
-}
-TITLES = {
-    "en": {"atlas": "System architecture", "capabilities": "Capabilities", "stack": "Tech stack", "journey": "Parallel tracks", "footer": "Get in touch"},
-    "cn": {"atlas": "系统架构", "capabilities": "核心能力", "stack": "技术栈", "journey": "并行探索", "footer": "欢迎交流"},
-}
-CAPABILITY_DESCRIPTION = {
-    "en": "Agent Loop and RSI, disaggregated Prefill/Decode deployment, and vLLM Connector offload with tiered KV storage.",
-    "cn": "Agent Loop 与 RSI、Prefill/Decode 分离部署，以及通过 vLLM Connector 和分层 KV 存储实现的卸载与复用。",
 }
 TECH_STACK = {
     "en": [
-        ("AI Agent", "agent", ["Agent Loop", "RSI", "Skills", "MCP", "LlamaIndex", "Milvus"]),
-        ("Cloud Native AI", "cloud", ["Kubernetes", "Volcano", "Kubeflow", "KubeRay/Ray", "KEDA", "KServe", "P/D Disaggregation"]),
-        ("Inference", "cache", ["vLLM", "SGLang", "KV Connector", "prefix caching", "KV Offload", "L1–L4 Cache", "KV-cache", "PagedAttention", "continuous batching", "speculative decoding", "FlashAttention", "chunked prefill", "FP8/AWQ quantization", "TP/PP parallelism", "LoRA serving"]),
+        ("AI Agent", ["Agent Loop", "RSI", "Skills", "MCP", "LlamaIndex", "Milvus"]),
+        (
+            "Cloud Native AI",
+            ["Kubernetes", "Volcano", "Kubeflow", "KubeRay/Ray", "KEDA", "KServe", "P/D Disaggregation"],
+        ),
+        (
+            "Inference",
+            [
+                "vLLM",
+                "SGLang",
+                "KV Connector",
+                "prefix caching",
+                "KV Offload",
+                "L1–L4 Cache",
+                "KV-cache",
+                "PagedAttention",
+                "continuous batching",
+                "speculative decoding",
+                "FlashAttention",
+                "chunked prefill",
+                "FP8/AWQ quantization",
+                "TP/PP parallelism",
+                "LoRA serving",
+            ],
+        ),
     ],
     "cn": [
-        ("AI 智能体", "agent", ["Agent Loop", "RSI", "Skills", "MCP", "LlamaIndex", "Milvus"]),
-        ("云原生 AI", "cloud", ["Kubernetes", "Volcano", "Kubeflow", "KubeRay/Ray", "KEDA", "KServe", "PD 分离部署"]),
-        ("推理加速", "cache", ["vLLM", "SGLang", "KV Connector", "prefix caching", "KV Offload", "L1–L4 分层缓存", "KV-cache", "PagedAttention", "continuous batching", "speculative decoding", "FlashAttention", "chunked prefill", "量化 FP8/AWQ", "TP/PP 并行", "LoRA serving"]),
+        ("AI 智能体", ["Agent Loop", "RSI", "Skills", "MCP", "LlamaIndex", "Milvus"]),
+        (
+            "云原生 AI",
+            ["Kubernetes", "Volcano", "Kubeflow", "KubeRay/Ray", "KEDA", "KServe", "PD 分离部署"],
+        ),
+        (
+            "推理加速",
+            [
+                "vLLM",
+                "SGLang",
+                "KV Connector",
+                "prefix caching",
+                "KV Offload",
+                "L1–L4 分层缓存",
+                "KV-cache",
+                "PagedAttention",
+                "continuous batching",
+                "speculative decoding",
+                "FlashAttention",
+                "chunked prefill",
+                "量化 FP8/AWQ",
+                "TP/PP 并行",
+                "LoRA serving",
+            ],
+        ),
     ],
 }
+
+AGENT, CLOUD, CACHE = range(3)
+
+
+class Profile:
+    """Keep the role order and bilingual module labels shared across the profile diagrams."""
+
+    def __init__(self, lang):
+        self.lang = lang
+        cn = lang == "cn"
+        self.labels = (
+            ("AI 智能体", "应用层") if cn else ("AI Agent", "APPLICATION"),
+            ("云原生 AI", "基础设施层") if cn else ("Cloud Native AI", "INFRASTRUCTURE"),
+            ("推理加速", "推理层") if cn else ("Inference acceleration", "MODEL SERVING"),
+        )
+        self.details = (
+            "Agent Loop · RSI · MCP",
+            "Kubernetes · PD 分离部署" if cn else "Kubernetes · P/D deployment",
+            "KV Cache · L1–L4 分层" if cn else "KV Cache · L1–L4",
+        )
+        self.focus = (
+            "编排与自我改进" if cn else "Orchestration & self-improvement",
+            "分离部署与资源调度" if cn else "P/D deployment & scheduling",
+            "分层卸载与缓存复用" if cn else "KV offload & cache reuse",
+        )
+        self.capabilities = (
+            (
+                "Agent Loop · RSI",
+                "任务内循环，经验驱动策略改进。" if cn else "Task loops. Experience-driven improvement.",
+            ),
+            (
+                "Prefill / Decode",
+                "分离预填充与解码，按需扩缩容。" if cn else "Separate prefill and decode. Scale each pool.",
+            ),
+            (
+                "vLLM KV Connector",
+                "卸载与加载 KV，复用已有计算。" if cn else "Offload and reload KV. Reuse past computation.",
+            ),
+        )
+        self.cells = (
+            (
+                (
+                    "智能体运行" if cn else "Agent runtime",
+                    "Agent Loop · Multi-agent",
+                    "规划 · 护栏 · 反思" if cn else "Planning · Guardrails · Reflection",
+                ),
+                ("工具与上下文" if cn else "Tools & context", "MCP · Skills", "Memory · RAG · GraphRAG"),
+                (
+                    "评测与自改进" if cn else "Evaluation & improvement",
+                    "Eval · Observability",
+                    "RSI · 策略 / Skills" if cn else "RSI · Policies / Skills",
+                ),
+            ),
+            (
+                (
+                    "入口与路由" if cn else "Gateway & routing",
+                    "Gateway · Router",
+                    "多租户服务" if cn else "Multi-tenant serving",
+                ),
+                (
+                    "PD 工作负载" if cn else "P/D workloads",
+                    "Prefill pool · Decode pool",
+                    "独立部署与扩缩容" if cn else "Independent deployment & scale",
+                ),
+                (
+                    "计算与存储" if cn else "Compute & storage",
+                    "Kubernetes · GPU scheduling",
+                    "Storage · Networking",
+                ),
+            ),
+            (
+                ("推理引擎" if cn else "Inference engines", "vLLM / SGLang", "Scheduler · Model execution"),
+                (
+                    "KV 接入" if cn else "KV integration",
+                    "vLLM KV Connector",
+                    "命中查询 · 加载 · 卸载" if cn else "Lookup · Load · Offload",
+                ),
+                (
+                    "分层缓存" if cn else "Tiered KV cache",
+                    "Prefix Cache · KV Offload",
+                    "HBM · DRAM · SSD · Remote",
+                ),
+            ),
+        )
